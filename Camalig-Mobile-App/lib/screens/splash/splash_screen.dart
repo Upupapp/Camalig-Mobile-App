@@ -15,9 +15,9 @@ import 'opening_film.dart';
 /// once per phone, and never again after the first launch), and straight to
 /// [AuthGate] when someone is.
 ///
-/// It plays the [OpeningFilm] (owner, 2026-12-01: the "Camalig Opening
-/// Animation"), five seconds from a drop of Camalig's sea to the seal, the name
-/// and the tagline, then holds the last frame for a moment. A tap anywhere
+/// It plays the [OpeningFilm] (owner, 2026-12-02: the heritage-town animation),
+/// five seconds from the town at dusk, through a capiz window, to the seal, the
+/// name and the tagline, then holds the last frame for a moment. A tap anywhere
 /// skips to that last frame. Under reduce motion the last frame shows at once,
 /// briefly. The Android launch window is the same navy, so the hand-off from
 /// the system to this screen does not jump.
@@ -71,6 +71,8 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   @override
   void dispose() {
     _controller.dispose();
+    // The film's rasterised stone, wood and clay are not needed again.
+    OpeningFilm.release();
     super.dispose();
   }
 
@@ -113,9 +115,9 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     // pushReplacement (never push): the next screen becomes the new *root*
     // route. See AuthGate's doc comment in main.dart for why that matters.
     //
-    // Into the welcome pages the seal stays on screen and flies into the
-    // header's (the shared hero tag), so that hand-off is slower — long
-    // enough to see it travel.
+    // Into the welcome pages the seal and the name stay on screen and fly
+    // into the header (the shared hero tags), so that hand-off is slower —
+    // long enough to see them travel.
     final reduce = MediaQuery.disableAnimationsOf(context);
     Navigator.of(context).pushReplacement(
       signedIn

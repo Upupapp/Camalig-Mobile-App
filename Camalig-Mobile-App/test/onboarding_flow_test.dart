@@ -179,6 +179,40 @@ void main() {
   );
 
   testWidgets(
+    "The opening film's name flies with the seal into the header's wordmark",
+    (tester) async {
+      // Owner, 2026-12-02: "transition the seal to the onboarding screens";
+      // the name goes with it, BAYAN NG CAMALIG becoming the wordmark.
+      SharedPreferences.setMockInitialValues({});
+      _setPhoneViewport(tester);
+      await tester.pumpWidget(const CamaligMobileApp());
+
+      // Where the flying name is, frame by frame through the hand-off: in
+      // flight it is the only Hero shuttle carrying the wordmark's text.
+      final rects = <Rect>[];
+      for (var t = 0; t < 7500; t += 50) {
+        await tester.pump(const Duration(milliseconds: 50));
+        final flying = find.descendant(of: find.byType(Overlay), matching: find.text(onboardingBrandLines));
+        if (find.byType(OnboardingScreen).evaluate().isNotEmpty && flying.evaluate().length == 1) {
+          rects.add(tester.getRect(flying));
+        }
+      }
+      await tester.pumpAndSettle();
+      // The capitals span the screen, so its left edge moves right to sit
+      // beside the seal; what it plainly does is rise and shrink.
+      expect(rects.length, greaterThan(3), reason: 'the name never flew');
+      expect(rects.first.center.dy, greaterThan(rects.last.center.dy), reason: 'it rises into the header');
+      expect(rects.first.height, greaterThan(rects.last.height), reason: 'it shrinks into the wordmark');
+
+      // Landed: the wordmark, beside the header's seal.
+      final seal = tester.getRect(find.byType(SealBadge));
+      final name = tester.getRect(find.text(onboardingBrandLines));
+      expect(name.left, greaterThan(seal.right));
+      expect((name.center.dy - seal.center.dy).abs(), lessThan(4));
+    },
+  );
+
+  testWidgets(
     'First launch: Skip on screen 1 also reaches Sign In',
     (tester) async {
       SharedPreferences.setMockInitialValues({});

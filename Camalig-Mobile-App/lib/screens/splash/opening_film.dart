@@ -1,66 +1,63 @@
-import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../theme/opening_colors.dart';
+import '../../widgets/name_hero.dart';
 import '../../widgets/seal_badge.dart';
 
-/// The opening film (owner, 2026-12-01: the "Camalig Opening Animation"
-/// prototype), played by [SplashScreen] before the welcome pages.
+/// The opening film (owner, 2026-12-02: the heritage-town animation, design
+/// prototype in `design/welcome-animation/index.html`), played by
+/// [SplashScreen] before the welcome pages.
 ///
-/// One continuous shot, drawn for a 360 x 760 phone and scaled to cover any
-/// screen: a drop breaks the still water of Sumlang Lake (0 - 0.8 s); the swell rises
-/// into a wave that washes Mayon Volcano into view (0.8 - 1.8 s); rice and
-/// palm grow where it fell (1.8 - 2.8 s); Mayon, rice and palm glide into the
-/// seal as a ripple opens it (2.8 - 4.0 s); the seal lifts, a gold flare draws
-/// the tagline's rules and the name rises (4.0 - 5.0 s). The prototype's last
-/// scene, the tide becoming a sign-up sheet, is left out by the owner's
-/// choice: the welcome pages follow instead.
+/// Five seconds, one camera move, drawn for a 360 x 760 phone and scaled to
+/// cover any screen:
 ///
-/// The sea and the wave are fragment shaders (shaders/opening_*.frag); where
-/// shaders cannot load, the sea is a still gradient and the wave is left out.
-/// Everything else is painted here from the prototype's own drawing code. The
-/// seal is a widget, the welcome pages' [SealBadge], so it can fly into their
-/// header when the film hands over.
-class OpeningFilm extends StatefulWidget {
+/// * 0 - 1.5 s: the town fades up from Deep Forest (the launch window's
+///   colour). The stone belfry, the church of St. John the Baptist and the
+///   bahay na bato settle into frame under Mayon's silhouette as golden hour
+///   turns to dusk; the capiz windows, the church door, the street lamps and
+///   their reflections on the wet street light up.
+/// * 1.8 - 2.85 s: the camera pushes into one lit capiz window until its
+///   panes fill the screen.
+/// * 2.85 - 5.0 s: the panes fold into embers over Deep Forest, the seal
+///   ripples open, a gold flare draws the tagline's rules and the name rises.
+///
+/// The last frame is the one the welcome pages take over from: the seal is a
+/// [SealBadge] under the shared Hero tag, so it flies into their header, and
+/// the name flies with it into the header's wordmark ([camaligNameHeroTag]).
+///
+/// Everything is painted here in code. The stone, wood and clay are recorded
+/// once into pictures and rasterised at the screen's resolution
+/// ([_Art]); each frame then composes them with the light that changes.
+class OpeningFilm extends StatelessWidget {
   const OpeningFilm({super.key, required this.time});
 
-  /// Seconds into the film. Past [end] only the sea keeps moving.
+  /// Seconds into the film. Past [end] only the embers keep drifting.
   final double time;
 
   /// The film's length: the name and tagline are fully in.
   static const end = 5.0;
 
-  /// The name over the sea.
+  /// The name and tagline over Deep Forest.
   static const title = 'BAYAN NG CAMALIG';
   static const tagline = 'THE HERITAGE TOWN OF ALBAY';
 
-  /// Starts loading the shaders and artwork, so the first frames have them.
-  static Future<void> preload() => _FilmAssets.load();
+  /// Kept for [SplashScreen]: the film loads nothing from disk, so there is
+  /// nothing to warm. Its artwork is rasterised on the first frame instead,
+  /// at the size that frame needs.
+  static Future<void> preload() async {}
 
-  @override
-  State<OpeningFilm> createState() => _OpeningFilmState();
-}
-
-class _OpeningFilmState extends State<OpeningFilm> {
-  @override
-  void initState() {
-    super.initState();
-    if (!_FilmAssets.ready) {
-      unawaited(_FilmAssets.load().then((_) {
-        if (mounted) setState(() {});
-      }));
-    }
-  }
+  /// Frees the rasterised artwork once the film has handed over.
+  static void release() => _Art.release();
 
   @override
   Widget build(BuildContext context) {
-    final t = widget.time;
+    final t = time;
+    final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1;
     return LayoutBuilder(
       builder: (context, box) {
         final size = box.biggest;
@@ -75,27 +72,26 @@ class _OpeningFilmState extends State<OpeningFilm> {
         );
 
         final seal = _SealGeom.at(t);
-        final k = _zoom(t);
-        final sealCy = _cy + k * (seal.y - _cy);
-        final sealR = seal.r * k;
-
-        final tp = _oC(_seg(t, 4.15, 4.7));
-        final gp = _oC(_seg(t, 4.3, 4.85));
+        final tp = _oC(_seg(t, 3.5, 4.05));
+        final gp = _oC(_seg(t, 3.65, 4.2));
+        // The stage is cropped at the sides on a tall phone: the name and
+        // tagline keep 32 clear of the edge that is actually visible.
+        final visible = math.min(_w, size.width / scale);
+        final side = (_w - visible) / 2 + 32;
 
         return Stack(
           fit: StackFit.expand,
           children: [
-            CustomPaint(painter: _SeaPainter(t, scale, offset)),
-            design(CustomPaint(painter: _FilmPainter(t, _FilmAssets.map, _FilmAssets.edge))),
+            CustomPaint(painter: _FilmPainter(t, scale, offset, (scale * dpr * 1.05).clamp(1.5, 3.2))),
             design(
               Stack(
                 clipBehavior: Clip.none,
                 children: [
                   Positioned(
-                    left: _cx - sealR,
-                    top: sealCy - sealR,
-                    width: sealR * 2,
-                    height: sealR * 2,
+                    left: _cx - seal.r,
+                    top: seal.y - seal.r,
+                    width: seal.r * 2,
+                    height: seal.r * 2,
                     child: Opacity(
                       opacity: seal.a,
                       alwaysIncludeSemantics: true,
@@ -113,31 +109,40 @@ class _OpeningFilmState extends State<OpeningFilm> {
               ),
             ),
             design(CustomPaint(painter: _LightPainter(t))),
-            CustomPaint(painter: _WavePainter(t, scale, offset)),
             design(
               Stack(
                 children: [
                   Positioned(
-                    left: 15,
-                    width: _w - 30,
+                    left: side,
+                    width: _w - side * 2,
                     top: 432 + 14 * (1 - tp),
-                    child: Opacity(
-                      opacity: tp,
+                    height: 30,
+                    child: Center(
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: Text(
-                          OpeningFilm.title,
-                          textAlign: TextAlign.center,
-                          style: AppTypography.openingTitle.copyWith(
-                            shadows: [Shadow(color: OpeningColors.textShade.withValues(alpha: 0.85), blurRadius: 14, offset: const Offset(0, 2))],
+                        child: Hero(
+                          tag: camaligNameHeroTag,
+                          createRectTween: nameRectTween,
+                          flightShuttleBuilder: nameFlightShuttle,
+                          child: Opacity(
+                            opacity: tp,
+                            child: Text(
+                              OpeningFilm.title,
+                              textAlign: TextAlign.center,
+                              maxLines: 1,
+                              softWrap: false,
+                              style: AppTypography.openingTitle.copyWith(
+                                shadows: [Shadow(color: OpeningColors.textShade.withValues(alpha: 0.85), blurRadius: 14, offset: const Offset(0, 2))],
+                              ),
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
                   Positioned(
-                    left: 0,
-                    width: _w,
+                    left: side,
+                    width: _w - side * 2,
                     top: 474 + 12 * (1 - gp),
                     child: Opacity(
                       opacity: gp,
@@ -145,20 +150,22 @@ class _OpeningFilmState extends State<OpeningFilm> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           _Rule(grow: gp, from: Alignment.centerRight),
-                          const SizedBox(width: 10),
+                          const SizedBox(width: 8),
                           // Shrinks rather than overflows at a large text size.
                           Flexible(
                             child: FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Text(
                                 OpeningFilm.tagline,
+                                maxLines: 1,
+                                softWrap: false,
                                 style: AppTypography.openingTagline.copyWith(
                                   shadows: [Shadow(color: OpeningColors.textShade.withValues(alpha: 0.95), blurRadius: 10, offset: const Offset(0, 1))],
                                 ),
                               ),
                             ),
                           ),
-                          const SizedBox(width: 10),
+                          const SizedBox(width: 8),
                           _Rule(grow: gp, from: Alignment.centerLeft),
                         ],
                       ),
@@ -167,6 +174,7 @@ class _OpeningFilmState extends State<OpeningFilm> {
                 ],
               ),
             ),
+            IgnorePointer(child: CustomPaint(painter: _GrainPainter(t))),
           ],
         );
       },
@@ -185,602 +193,910 @@ class _Rule extends StatelessWidget {
   Widget build(BuildContext context) => Transform.scale(
     scaleX: grow,
     alignment: from,
-    child: Container(width: 26, height: 1.5, color: OpeningColors.gold),
+    child: Container(width: 20, height: 1.5, color: OpeningColors.gold),
   );
 }
 
 // ---------------------------------------------------------------------------
-// The film's clock: the prototype's own timings and easings.
+// The film's clock and stage.
 
-const _w = 360.0, _h = 760.0;
-const _hor = 440.0, _imp = 488.0, _cx = 180.0, _cy = 330.0;
+const _w = 360.0, _h = 760.0, _cx = 180.0;
 
 double _cl(double x) => x.clamp(0.0, 1.0);
 double _seg(double t, double a, double b) => _cl((t - a) / (b - a));
 double _lerp(double a, double b, double p) => a + (b - a) * p;
 double _oC(double p) => 1 - math.pow(1 - p, 3).toDouble();
-double _oQ(double p) => 1 - math.pow(1 - p, 5).toDouble();
 double _ioC(double p) => p < .5 ? 4 * p * p * p : 1 - math.pow(-2 * p + 2, 3) / 2;
-double _iQ(double p) => p * p;
+double _sm(double a, double b, double x) {
+  final t = _cl((x - a) / (b - a));
+  return t * t * (3 - 2 * t);
+}
 
-/// Where the wave's head is.
-double _tipX(double t) => _lerp(-30, 470, _ioC(_seg(t, .78, 1.9)));
+Color _mix(Color a, Color b, double t) => Color.lerp(a, b, _cl(t))!;
+Color _a(Color c, double alpha) => c.withValues(alpha: _cl(alpha) * c.a);
 
-/// The whole scene breathes in, very slightly, and back by 4.2 s.
-double _zoom(double t) => 1 + .045 * math.sin(math.pi * _seg(t, 0, 4.2));
+/// The hero capiz window the camera pushes into: 4 x 8 panes of 6 x 6.5.
+const _hx = 304.0, _hy = 396.0, _pw = 6.0, _ph = 6.5, _hc = 4, _hr = 8;
+const _hcx = _hx + _hc * _pw / 2, _hcy = _hy + _hr * _ph / 2;
+
+/// How far the camera has pushed in when the panes fill the screen, and where
+/// the window's centre then sits.
+const _zoom = 18.0, _zx = 180.0, _zy = 380.0;
+
+class _Window {
+  const _Window(this.x, this.y, this.cols, this.rows, this.ph, {this.ventanilla = false, this.hero = false});
+  final double x, y, ph;
+  final int cols, rows;
+  final bool ventanilla, hero;
+  double get w => cols * _pw;
+  double get h => rows * ph;
+}
+
+const _windows = [
+  _Window(268, 396, 4, 8, 6.5, ventanilla: true),
+  _Window(_hx, _hy, _hc, _hr, _ph, ventanilla: true, hero: true),
+  _Window(340, 396, 4, 8, 6.5, ventanilla: true),
+  _Window(2, 448, 3, 6, 6.4),
+  _Window(44, 448, 3, 6, 6.4),
+];
+
+/// When each window lights: the hero first, then the rest one after another.
+double _windowLight(double t, int i, bool hero) =>
+    hero ? _oC(_seg(t, .7, 1.2)) : _oC(_seg(t, .8 + i * .07, 1.2 + i * .07));
 
 /// The seal's centre height, radius, how far its ripple has opened, and
-/// opacity, at [t].
+/// opacity, at [t]. Its last frame is the one the welcome pages fly it from.
 class _SealGeom {
   const _SealGeom(this.y, this.r, this.rr, this.a);
 
   factory _SealGeom.at(double t) {
-    final u = _ioC(_seg(t, 4.0, 4.6));
-    final s = .92 + .08 * _oQ(_seg(t, 3.0, 3.9));
-    return _SealGeom(_cy - 40 * u, 115 * s, _oC(_seg(t, 3.0, 3.65)), _seg(t, 3.0, 3.1));
+    final s = .92 + .08 * _oC(_seg(t, 3.05, 3.85));
+    return _SealGeom(_lerp(330, 290, _ioC(_seg(t, 3.35, 3.85))), 115 * s, _oC(_seg(t, 3.05, 3.65)), _seg(t, 3.05, 3.13));
   }
 
   final double y, r, rr, a;
 }
 
-/// The prototype's seeded randomness, so the drop's crown and the wave's
-/// spray fall the same way every time.
+/// The prototype's seeded randomness, so the stone and the embers fall the
+/// same way every time.
 class _Rnd {
-  int _seed = 7;
+  _Rnd(this._seed);
+  int _seed;
   double next() {
     _seed = _seed * 16807 % 2147483647;
     return _seed / 2147483647;
   }
 }
 
-class _Crown {
-  const _Crown(this.vx, this.vy, this.r);
-  final double vx, vy, r;
+double _hash(int x, int y) {
+  var h = (x * 374761393 + y * 668265263) & 0xFFFFFFFF;
+  h = ((h ^ (h >> 13)) * 1274126177) & 0xFFFFFFFF;
+  return ((h ^ (h >> 16)) & 0xFFFFFFFF) / 4294967296;
 }
-
-class _Spray {
-  const _Spray(this.b, this.dy, this.vx, this.vy, this.r);
-  final double b, dy, vx, vy, r;
-}
-
-/// The crown's droplets, then the spray's, from one seeded sequence in the
-/// prototype's order.
-final ({List<_Crown> crown, List<_Spray> spray}) _particles = () {
-  final rnd = _Rnd();
-  final crown = <_Crown>[];
-  for (var i = 0; i < 9; i++) {
-    final vx = (-1 + 2 * i / 8) * 62 * (.7 + rnd.next() * .5);
-    final vy = -(70 + rnd.next() * 60);
-    final r = 1 + rnd.next() * 1.1;
-    crown.add(_Crown(vx, vy, r));
-  }
-  final spray = <_Spray>[];
-  for (var i = 0; i < 30; i++) {
-    final dy = rnd.next() * 60 - 40;
-    final vx = 40 + rnd.next() * 90;
-    final vy = -(30 + rnd.next() * 80);
-    final r = .7 + rnd.next() * 1.4;
-    spray.add(_Spray(.9 + i * .03, dy, vx, vy, r));
-  }
-  return (crown: crown, spray: spray);
-}();
 
 // ---------------------------------------------------------------------------
-// Shaders and artwork, loaded once.
+// Artwork recorded once, rasterised at the screen's resolution.
 
-class _FilmAssets {
-  static ui.FragmentProgram? sea;
-  static ui.FragmentProgram? wave;
-  static ui.Image? map;
-  static ui.Image? edge;
-  static bool ready = false;
-  static Future<void>? _loading;
+class _Layer {
+  _Layer(this.rect, this.res, this.picture, this.image);
 
-  static Future<void> load() => _loading ??= _load();
-
-  static Future<void> _load() async {
+  factory _Layer.make(double res, Rect rect, void Function(Canvas) draw) {
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    canvas.scale(res);
+    canvas.translate(-rect.left, -rect.top);
+    draw(canvas);
+    final picture = recorder.endRecording();
+    ui.Image? image;
     try {
-      sea = await ui.FragmentProgram.fromAsset('shaders/opening_sea.frag');
+      image = picture.toImageSync((rect.width * res).ceil(), (rect.height * res).ceil());
     } catch (_) {
-      // The still sea stands in.
+      // Drawn from the picture itself instead.
     }
-    try {
-      wave = await ui.FragmentProgram.fromAsset('shaders/opening_wave.frag');
-    } catch (_) {
-      // No wave; the map still appears with the sweep of light.
-    }
-    map = await _image('assets/images/opening/map.webp');
-    edge = await _image('assets/images/opening/map_edge.webp');
-    ready = true;
+    return _Layer(rect, res, picture, image);
   }
 
-  static Future<ui.Image?> _image(String asset) async {
+  final Rect rect;
+  final double res;
+  final ui.Picture picture;
+  final ui.Image? image;
+
+  void draw(Canvas canvas, [double opacity = 1]) {
+    if (opacity <= 0) return;
+    final img = image;
+    if (img != null) {
+      canvas.drawImageRect(
+        img,
+        Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
+        rect,
+        Paint()
+          ..filterQuality = FilterQuality.medium
+          ..color = AppColors.surface.withValues(alpha: _cl(opacity)),
+      );
+      return;
+    }
+    if (opacity < 1) canvas.saveLayer(rect, Paint()..color = AppColors.surface.withValues(alpha: opacity));
+    canvas.save();
+    canvas.translate(rect.left, rect.top);
+    canvas.scale(1 / res);
+    canvas.drawPicture(picture);
+    canvas.restore();
+    if (opacity < 1) canvas.restore();
+  }
+
+  void dispose() {
+    image?.dispose();
+    picture.dispose();
+  }
+}
+
+class _Art {
+  _Art(this.res)
+    : mayon = _Layer.make(res, const Rect.fromLTRB(-40, 230, 400, 534), _paintMayon),
+      treesDay = _Layer.make(res, const Rect.fromLTRB(-60, 380, 420, 560), (c) => _paintTrees(c, 0)),
+      treesDusk = _Layer.make(res, const Rect.fromLTRB(-60, 380, 420, 560), (c) => _paintTrees(c, 1)),
+      townDay = _Layer.make(res, _townRect, (c) => _paintTown(c, 0)),
+      townDusk = _Layer.make(res, _townRect, (c) => _paintTown(c, 1)),
+      grain = _grainImage();
+
+  final double res;
+  final _Layer mayon, treesDay, treesDusk, townDay, townDusk;
+  final ui.Image? grain;
+
+  static const _townRect = Rect.fromLTRB(-30, 300, 400, 575);
+  static _Art? _current;
+
+  /// The artwork at [res] pixels per stage unit, made again only when the
+  /// resolution moves noticeably (a rotation, a resized window).
+  static _Art of(double res) {
+    final art = _current;
+    if (art != null && (art.res - res).abs() < .3) return art;
+    art?._dispose();
+    return _current = _Art(res);
+  }
+
+  static void release() {
+    _current?._dispose();
+    _current = null;
+  }
+
+  void _dispose() {
+    for (final l in [mayon, treesDay, treesDusk, townDay, townDusk]) {
+      l.dispose();
+    }
+    grain?.dispose();
+  }
+
+  static ui.Image? _grainImage() {
+    final recorder = ui.PictureRecorder();
+    final c = Canvas(recorder);
+    const n = 128;
+    for (var level = 0; level < 6; level++) {
+      final points = <Offset>[];
+      for (var i = 0; i < n * n; i++) {
+        final x = i % n, y = i ~/ n;
+        if ((_hash(x, y) * 6).floor() == level) points.add(Offset(x + .5, y + .5));
+      }
+      c.drawPoints(
+        ui.PointMode.points,
+        points,
+        Paint()
+          ..strokeWidth = 1
+          ..color = _mix(OpeningColors.shade, AppColors.surface, level / 5),
+      );
+    }
+    final picture = recorder.endRecording();
     try {
-      final data = await rootBundle.load(asset);
-      final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
-      return (await codec.getNextFrame()).image;
+      return picture.toImageSync(n, n);
     } catch (_) {
       return null;
+    } finally {
+      picture.dispose();
     }
   }
 }
 
+// Mayon: a concave cone, gullies running from the summit, ash above and green
+// below, in the dusk haze.
+void _paintMayon(Canvas c) {
+  const cx = 150.0, ay = 238.0, by = 472.0, hw = 250.0, hh = by - ay;
+  double prof(double x) {
+    final u = (x - cx).abs() / hw;
+    if (u >= 1) return by;
+    final uu = math.sqrt(u * u + .0012);
+    return by - hh * math.pow(1 - math.min(1, uu), 2.35);
+  }
+
+  final cone = Path()..moveTo(-40, 534);
+  for (var x = -40.0; x <= 400; x += 1.5) {
+    cone.lineTo(x, prof(x));
+  }
+  cone
+    ..lineTo(400, 534)
+    ..close();
+  c.drawPath(
+    cone,
+    Paint()
+      ..shader = ui.Gradient.linear(const Offset(cx - 70, 0), const Offset(cx + 70, 0), [
+        OpeningColors.mayonShade,
+        _mix(OpeningColors.mayonShade, OpeningColors.mayonLit, .45),
+        OpeningColors.mayonLit,
+      ], const [0, .5, 1]),
+  );
+  c.save();
+  c.clipPath(cone);
+  final rnd = _Rnd(41);
+  for (var i = 0; i < 180; i++) {
+    final ang = (rnd.next() - .5) * 2.5, len = 40 + rnd.next() * 230, start = 4 + rnd.next() * 20;
+    final dx = math.sin(ang), dy = math.cos(ang);
+    final light = ang > 0 && rnd.next() < .5;
+    c.drawLine(
+      Offset(cx + dx * start, ay + dy * start),
+      Offset(cx + dx * len, ay + dy * len),
+      Paint()
+        ..strokeWidth = .35 + rnd.next() * .9
+        ..color = light ? _a(OpeningColors.mayonAsh, .16 + rnd.next() * .14) : _a(OpeningColors.shade, .18 + rnd.next() * .2),
+    );
+  }
+  c.drawRect(
+    const Rect.fromLTRB(-40, ay - 4, 400, ay + hh * .34),
+    Paint()
+      ..shader = ui.Gradient.linear(const Offset(0, ay), const Offset(0, ay + hh * .34), [
+        _a(OpeningColors.mayonAsh, .38),
+        _a(OpeningColors.mayonAsh, 0),
+      ]),
+  );
+  c.drawRect(
+    const Rect.fromLTRB(-40, ay + hh * .42, 400, 534),
+    Paint()
+      ..shader = ui.Gradient.linear(const Offset(0, ay + hh * .42), const Offset(0, by), [
+        _a(OpeningColors.mayonGreen, 0),
+        _a(OpeningColors.mayonGreen, .8),
+      ]),
+  );
+  c.drawRect(
+    const Rect.fromLTRB(-40, ay + hh * .5, 400, 534),
+    Paint()
+      ..shader = ui.Gradient.linear(const Offset(0, ay + hh * .5), const Offset(0, by + 20), [
+        _a(OpeningColors.mayonHaze, 0),
+        _a(OpeningColors.mayonHaze, .4),
+      ]),
+  );
+  c.restore();
+  final rim = Path()..moveTo(cx + 2, prof(cx + 2));
+  for (var x = cx + 2; x <= cx + hw * .8; x += 1.5) {
+    rim.lineTo(x, prof(x));
+  }
+  c.drawPath(
+    rim,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.1
+      ..shader = ui.Gradient.linear(Offset(cx, ay), Offset(cx + hw * .8, by), [_a(OpeningColors.gold, .55), _a(OpeningColors.gold, 0)]),
+  );
+}
+
+// The tree line and coconut palms behind the town.
+void _paintTrees(Canvas c, double dusk) {
+  final line = Path()..moveTo(-60, 560);
+  for (var x = -60; x <= 420; x += 6) {
+    line.lineTo(x.toDouble(), 478 - (math.sin(x * .07)).abs() * 14 - math.sin(x * .23) * 4 - _hash(x, 8) * 6);
+  }
+  line
+    ..lineTo(420, 560)
+    ..close();
+  c.drawPath(line, Paint()..color = _mix(OpeningColors.treesDay, OpeningColors.treesDusk, dusk));
+  final rnd = _Rnd(77);
+  final palm = _mix(OpeningColors.palmDay, OpeningColors.palmDusk, dusk);
+  for (final (x, y, h) in const [(-6.0, 500.0, 70.0), (70.0, 508.0, 58.0), (238.0, 500.0, 64.0), (392.0, 504.0, 72.0)]) {
+    _palm(c, x, y, h, palm, rnd);
+  }
+}
+
+void _palm(Canvas c, double x, double y, double h, Color color, _Rnd rnd) {
+  final lean = (rnd.next() - .5) * .5;
+  final tx = x + lean * h * .6, ty = y - h;
+  final stroke = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeCap = StrokeCap.round
+    ..color = color;
+  c.drawPath(
+    Path()
+      ..moveTo(x, y)
+      ..quadraticBezierTo(x + lean * h * .1, y - h * .5, tx, ty),
+    stroke..strokeWidth = math.max(.5, h * .045),
+  );
+  for (var a = 0; a < 9; a++) {
+    final ang = -math.pi + a * (math.pi / 8) + (rnd.next() - .5) * .2, len = h * (.42 + rnd.next() * .12);
+    final ex = tx + math.cos(ang) * len, ey = ty + math.sin(ang) * len * .45 + len * .38;
+    final mx = tx + math.cos(ang) * len * .5, my = ty - len * .22;
+    c.drawPath(
+      Path()
+        ..moveTo(tx, ty)
+        ..quadraticBezierTo(mx, my, ex, ey),
+      stroke..strokeWidth = math.max(.4, h * .03),
+    );
+    final leaflets = Path();
+    for (var k = 1; k < 9; k++) {
+      final u = k / 9;
+      final qx = (1 - u) * (1 - u) * tx + 2 * (1 - u) * u * mx + u * u * ex;
+      final qy = (1 - u) * (1 - u) * ty + 2 * (1 - u) * u * my + u * u * ey;
+      leaflets
+        ..moveTo(qx, qy)
+        ..lineTo(qx + math.cos(ang + 1.3) * len * .18 * (1 - u * .5), qy + len * .16)
+        ..moveTo(qx, qy)
+        ..lineTo(qx + math.cos(ang - 1.3) * len * .18 * (1 - u * .5), qy + len * .16);
+    }
+    c.drawPath(leaflets, stroke..strokeWidth = math.max(.3, h * .012));
+  }
+}
+
+// The town: the belfry and church of St. John the Baptist between two bahay
+// na bato, at golden hour (0) or dusk (1).
+Path _rect(double x, double y, double w, double h) => Path()..addRect(Rect.fromLTWH(x, y, w, h));
+Path _arch(double x, double y, double w, double h) {
+  final r = w / 2;
+  return Path()
+    ..moveTo(x, y + h)
+    ..lineTo(x, y + r)
+    ..arcTo(Rect.fromCircle(center: Offset(x + r, y + r), radius: r), math.pi, math.pi, false)
+    ..lineTo(x + w, y + h)
+    ..close();
+}
+
+void _stone(Canvas c, Path path, Rect b, Color base, int seed) {
+  final rnd = _Rnd(seed);
+  c.save();
+  c.clipPath(path);
+  c.drawRect(b, Paint()..color = base);
+  final block = Paint();
+  for (var y = b.top; y < b.bottom; y += 3.4) {
+    var x = b.left - rnd.next() * 6;
+    while (x < b.right) {
+      final w = 4.5 + rnd.next() * 5, k = .82 + rnd.next() * .3, tint = rnd.next();
+      var col = Color.from(alpha: 1, red: _cl(base.r * k), green: _cl(base.g * k), blue: _cl(base.b * k));
+      if (tint < .15) col = _mix(col, OpeningColors.copper, .18);
+      if (tint > .9) col = _mix(col, OpeningColors.sage, .18);
+      c.drawRect(Rect.fromLTWH(x + .25, y + .25, w - .5, 2.9), block..color = col);
+      c.drawRect(Rect.fromLTWH(x + .25, y + .25, w - .5, .5), block..color = _a(OpeningColors.stoneLight, .1));
+      x += w;
+    }
+  }
+  for (var i = 0; i < b.width * .5; i++) {
+    final x = b.left + rnd.next() * b.width, y = b.top + rnd.next() * b.height * .8, l = 8 + rnd.next() * 40, w = .6 + rnd.next() * 2.4;
+    c.drawRect(
+      Rect.fromLTWH(x, y, w, l),
+      Paint()..shader = ui.Gradient.linear(Offset(0, y), Offset(0, y + l), [_a(OpeningColors.stoneStreak, .32), _a(OpeningColors.stoneStreak, 0)]),
+    );
+  }
+  c.drawRect(
+    Rect.fromLTWH(b.left, b.bottom - 14, b.width, 14),
+    Paint()
+      ..shader = ui.Gradient.linear(Offset(0, b.bottom - 14), Offset(0, b.bottom), [
+        _a(OpeningColors.forestLight, 0),
+        _a(OpeningColors.forestLight, .45),
+      ]),
+  );
+  c.restore();
+}
+
+void _cornice(Canvas c, double x, double y, double w, double h) {
+  c.drawRect(Rect.fromLTWH(x, y, w, h), Paint()..color = OpeningColors.stoneCornice);
+  c.drawRect(Rect.fromLTWH(x, y, w, .7), Paint()..color = _a(OpeningColors.stoneLight, .35));
+  c.drawRect(
+    Rect.fromLTWH(x + 1, y + h, w - 2, 4),
+    Paint()..shader = ui.Gradient.linear(Offset(0, y + h), Offset(0, y + h + 4), [_a(OpeningColors.forestDeep, .45), _a(OpeningColors.forestDeep, 0)]),
+  );
+}
+
+void _hole(Canvas c, Path p) => c.drawPath(p, Paint()..color = OpeningColors.opening);
+
+void _shrub(Canvas c, double x, double y, double w, double h, int seed) {
+  final rnd = _Rnd(seed);
+  for (var i = 0; i < w * 1.2; i++) {
+    final px = x + rnd.next() * w, py = y - rnd.next() * h, r = 1 + rnd.next() * 2.6;
+    c.drawCircle(Offset(px, py), r, Paint()..color = _a(_mix(OpeningColors.forest, OpeningColors.sage, rnd.next() * .6), .95));
+  }
+}
+
+void _wood(Canvas c, double x, double y, double w, double h, int seed) {
+  final rnd = _Rnd(seed);
+  c.drawRect(Rect.fromLTWH(x, y, w, h), Paint()..color = OpeningColors.woodDeep);
+  for (var bx = x; bx < x + w; bx += 3) {
+    final k = .8 + rnd.next() * .35;
+    const base = OpeningColors.wood;
+    c.drawRect(
+      Rect.fromLTWH(bx + .2, y, 2.6, h),
+      Paint()..color = Color.from(alpha: 1, red: _cl(base.r * k), green: _cl(base.g * k), blue: _cl(base.b * k)),
+    );
+    for (var j = 0; j < 3; j++) {
+      c.drawRect(Rect.fromLTWH(bx + .4 + rnd.next() * 2, y + rnd.next() * h, .25, 4 + rnd.next() * 14), Paint()..color = _a(OpeningColors.woodGrain, .18));
+    }
+    c.drawRect(Rect.fromLTWH(bx, y, .3, h), Paint()..color = _a(OpeningColors.woodGrain, .35));
+  }
+}
+
+void _tiles(Canvas c, List<Offset> pts, int seed) {
+  final rnd = _Rnd(seed);
+  final roof = Path()..addPolygon(pts, true);
+  final top = pts.map((p) => p.dy).reduce(math.min), bottom = pts.map((p) => p.dy).reduce(math.max);
+  c.save();
+  c.clipPath(roof);
+  for (var y = top; y < bottom; y += 2.4) {
+    final k = .85 + rnd.next() * .25;
+    Color shade(Color b) => Color.from(alpha: 1, red: _cl(b.r * k), green: _cl(b.g * k), blue: _cl(b.b * k));
+    c.drawRect(
+      Rect.fromLTWH(-40, y, 480, 2.5),
+      Paint()..shader = ui.Gradient.linear(Offset(0, y), Offset(0, y + 2.4), [shade(OpeningColors.clayLight), shade(OpeningColors.clayDeep)]),
+    );
+    final line = Paint()..color = _a(OpeningColors.clayLine, .35);
+    for (var x = -40 + rnd.next() * 3; x < 440; x += 3.2) {
+      c.drawRect(Rect.fromLTWH(x, y, .35, 2.4), line);
+    }
+  }
+  for (var i = 0; i < 40; i++) {
+    c.drawRect(
+      Rect.fromLTWH(-40 + rnd.next() * 480, top + rnd.next() * (bottom - top), 2 + rnd.next() * 5, 1 + rnd.next() * 1.5),
+      Paint()..color = _a(OpeningColors.forestLight, .08 + rnd.next() * .12),
+    );
+  }
+  c.restore();
+  c.drawLine(
+    pts.last,
+    pts.first,
+    Paint()
+      ..strokeWidth = 1.2
+      ..color = _a(OpeningColors.clayLine, .9),
+  );
+}
+
+void _paintTown(Canvas c, double dusk) {
+  const bounds = _Art._townRect;
+  c.saveLayer(bounds, Paint());
+
+  // The belfry.
+  _stone(c, _rect(92, 440, 42, 120), const Rect.fromLTWH(92, 440, 42, 120), OpeningColors.stoneBelfry, 3);
+  _stone(c, _rect(95, 398, 36, 42), const Rect.fromLTWH(95, 398, 36, 42), OpeningColors.stoneBelfryMid, 4);
+  _stone(c, _rect(99, 362, 28, 36), const Rect.fromLTWH(99, 362, 28, 36), OpeningColors.stoneBelfryTop, 5);
+  _cornice(c, 89, 436, 48, 5);
+  _cornice(c, 92, 394, 42, 4);
+  _cornice(c, 96, 358, 34, 4);
+  _hole(c, _arch(105, 404, 16, 32));
+  _hole(c, _arch(107, 368, 12, 26));
+  c.drawPath(
+    Path()
+      ..moveTo(108, 428)
+      ..quadraticBezierTo(108, 416, 113, 414)
+      ..quadraticBezierTo(118, 416, 118, 428)
+      ..close(),
+    Paint()..color = OpeningColors.bell,
+  );
+  c.drawRect(const Rect.fromLTWH(114, 416, 1.2, 10), Paint()..color = _a(OpeningColors.gold, .25));
+  final dome = Path()
+    ..moveTo(99, 358)
+    ..quadraticBezierTo(113, 330, 127, 358)
+    ..close();
+  _stone(c, dome, const Rect.fromLTWH(99, 334, 28, 24), OpeningColors.stoneDome, 6);
+  final iron = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1.6
+    ..color = OpeningColors.iron;
+  c.drawPath(
+    Path()
+      ..moveTo(113, 336)
+      ..lineTo(113, 322)
+      ..moveTo(109, 326)
+      ..lineTo(117, 326),
+    iron,
+  );
+
+  // The church facade.
+  _stone(c, _rect(134, 410, 116, 150), const Rect.fromLTWH(134, 410, 116, 150), OpeningColors.stoneFacade, 7);
+  final pediment = Path()
+    ..moveTo(130, 406)
+    ..lineTo(192, 352)
+    ..lineTo(254, 406)
+    ..close();
+  _stone(c, pediment, const Rect.fromLTWH(130, 352, 124, 54), OpeningColors.stonePediment, 8);
+  c.drawPath(
+    Path()
+      ..moveTo(128, 407)
+      ..lineTo(192, 350)
+      ..lineTo(256, 407),
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..strokeJoin = StrokeJoin.round
+      ..color = OpeningColors.stoneTrim,
+  );
+  _cornice(c, 128, 404, 128, 6);
+  _cornice(c, 134, 470, 116, 3);
+  for (final (x, w) in const [(134.0, 6.0), (244.0, 6.0), (168.0, 4.0), (212.0, 4.0)]) {
+    c.drawRect(Rect.fromLTWH(x, 410, w, 150), Paint()..color = _a(OpeningColors.stoneTrim, .35));
+    c.drawRect(Rect.fromLTWH(x + w - .8, 410, .8, 150), Paint()..color = _a(OpeningColors.forestDeep, .18));
+  }
+  c.drawCircle(const Offset(192, 384), 7, Paint()..color = OpeningColors.opening);
+  c.drawCircle(
+    const Offset(192, 384),
+    7,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..color = OpeningColors.stoneTrim,
+  );
+  c.drawPath(
+    Path()
+      ..moveTo(192, 350)
+      ..lineTo(192, 334)
+      ..moveTo(187, 339)
+      ..lineTo(197, 339),
+    iron..strokeWidth = 1.8,
+  );
+  _hole(c, _arch(146, 432, 12, 28));
+  _hole(c, _arch(226, 432, 12, 28));
+  _hole(c, _arch(188, 478, 8, 16));
+  final door = _arch(177, 502, 30, 58);
+  c.save();
+  c.clipPath(door);
+  _wood(c, 177, 502, 30, 58, 9);
+  c.restore();
+  c.drawPath(
+    door,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.4
+      ..color = OpeningColors.stoneArch,
+  );
+  c.drawRect(const Rect.fromLTWH(191.6, 512, .8, 48), Paint()..color = OpeningColors.woodGrain);
+  _shrub(c, 134, 560, 30, 8, 21);
+  _shrub(c, 214, 560, 34, 7, 22);
+  _shrub(c, 90, 560, 24, 9, 23);
+
+  // The bahay na bato on the left.
+  _stone(c, _rect(-24, 500, 112, 60), const Rect.fromLTWH(-24, 500, 112, 60), OpeningColors.stoneHouse, 10);
+  _hole(c, _arch(6, 524, 20, 36));
+  _hole(c, _arch(48, 524, 20, 36));
+  c.drawRect(const Rect.fromLTWH(-26, 494, 116, 6), Paint()..color = OpeningColors.beam);
+  c.drawRect(const Rect.fromLTWH(-22, 440, 108, 54), Paint()..color = OpeningColors.plaster);
+  final stain = _Rnd(12);
+  for (var i = 0; i < 60; i++) {
+    c.drawRect(
+      Rect.fromLTWH(-22 + stain.next() * 108, 440 + stain.next() * 54, 1 + stain.next() * 6, .6),
+      Paint()..color = _a(OpeningColors.copper, stain.next() * .08),
+    );
+  }
+  _tiles(c, const [Offset(-34, 440), Offset(-8, 414), Offset(74, 414), Offset(98, 440)], 13);
+
+  // The hero bahay na bato: stone below, wood and capiz above.
+  _stone(c, _rect(258, 480, 116, 80), const Rect.fromLTWH(258, 480, 116, 80), OpeningColors.stoneHero, 14);
+  final zaguan = _arch(272, 512, 26, 48);
+  c.save();
+  c.clipPath(zaguan);
+  _wood(c, 272, 512, 26, 48, 15);
+  c.restore();
+  c.drawPath(
+    zaguan,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..color = OpeningColors.stoneArch,
+  );
+  _hole(c, _arch(318, 522, 16, 30));
+  _hole(c, _arch(346, 522, 16, 30));
+  c.drawRect(const Rect.fromLTWH(254, 474, 124, 7), Paint()..color = OpeningColors.beam);
+  _wood(c, 256, 382, 120, 92, 16);
+  c.drawRect(const Rect.fromLTWH(256, 388, 120, 1.2), Paint()..color = _a(OpeningColors.woodGrain, .45));
+  c.drawRect(const Rect.fromLTWH(256, 468, 120, 1.4), Paint()..color = _a(OpeningColors.woodGrain, .45));
+  _tiles(c, const [Offset(246, 383), Offset(272, 350), Offset(360, 350), Offset(386, 383)], 17);
+  c.drawRect(
+    const Rect.fromLTWH(256, 383, 120, 9),
+    Paint()..shader = ui.Gradient.linear(const Offset(0, 383), const Offset(0, 392), [_a(OpeningColors.forestDeep, .6), _a(OpeningColors.forestDeep, 0)]),
+  );
+  for (final w in _windows) {
+    c.drawRect(Rect.fromLTWH(w.x - 2, w.y - 2, w.w + 4, w.h + 4), Paint()..color = OpeningColors.casing);
+    if (!w.ventanilla) continue;
+    c.drawRect(Rect.fromLTWH(w.x - 2, w.y + w.h + 4, w.w + 4, 14), Paint()..color = OpeningColors.casingDeep);
+    for (var b = 0; b < 6; b++) {
+      final bx = w.x + b * (w.w / 5.4) + .5;
+      c.drawRect(Rect.fromLTWH(bx, w.y + w.h + 6, 2, 10), Paint()..color = OpeningColors.baluster);
+      c.drawRect(Rect.fromLTWH(bx, w.y + w.h + 6, .5, 10), Paint()..color = _a(OpeningColors.stoneLight, .25));
+    }
+  }
+  _shrub(c, 300, 560, 26, 6, 24);
+  _shrub(c, -20, 560, 30, 8, 25);
+
+  // The sidewalk.
+  c.drawRect(const Rect.fromLTWH(-30, 560, 430, 10), Paint()..color = OpeningColors.curb);
+  c.drawRect(const Rect.fromLTWH(-30, 560, 430, .8), Paint()..color = _a(OpeningColors.stoneLight, .3));
+  c.drawRect(const Rect.fromLTWH(-30, 570, 430, 5), Paint()..color = OpeningColors.gutter);
+
+  // The light falling on all of it, only where something is drawn.
+  final atop = Paint()..blendMode = BlendMode.srcATop;
+  if (dusk < .5) {
+    c.drawRect(
+      bounds,
+      atop
+        ..shader = ui.Gradient.linear(const Offset(-30, 0), const Offset(400, 0), [
+          _a(OpeningColors.forest, .42),
+          _a(OpeningColors.gold, 0),
+          _a(OpeningColors.goldLight, .24),
+        ], const [0, .45, 1]),
+    );
+    c.drawRect(
+      bounds,
+      atop
+        ..shader = ui.Gradient.linear(const Offset(0, 300), const Offset(0, 575), [
+          _a(OpeningColors.goldLight, .16),
+          _a(OpeningColors.forestDeep, .3),
+        ]),
+    );
+  } else {
+    c.drawRect(bounds, atop..shader = null..color = _a(OpeningColors.forestDeep, .62));
+    c.drawRect(
+      bounds,
+      atop
+        ..shader = ui.Gradient.linear(const Offset(0, 300), const Offset(0, 575), [
+          _a(OpeningColors.copper, .12),
+          _a(OpeningColors.shade, .35),
+        ]),
+    );
+  }
+  c.restore();
+}
+
 // ---------------------------------------------------------------------------
-// The sea: a shader over the whole screen, mapped onto the design space.
+// The film, frame by frame.
 
-class _SeaPainter extends CustomPainter {
-  _SeaPainter(this.t, this.scale, this.offset);
+final _rndEmbers = _Rnd(31);
+final _stars = [for (var i = 0; i < 40; i++) (x: _rndEmbers.next() * 360, y: _rndEmbers.next() * 300, r: .3 + _rndEmbers.next() * .7, p: _rndEmbers.next() * 6)];
+final _embers = [
+  for (var i = 0; i < 46; i++) (x: _rndEmbers.next() * 360, y: 200 + _rndEmbers.next() * 600, v: 20 + _rndEmbers.next() * 50, r: .5 + _rndEmbers.next() * 1.4, p: _rndEmbers.next() * 6),
+];
 
-  final double t, scale;
+class _Tile {
+  const _Tile(this.rect, this.shade, this.delay, this.drift, this.dx, this.spin);
+  final Rect rect;
+  final double shade, delay, drift, dx, spin;
+}
+
+final _tiles0 = () {
+  final rnd = _Rnd(55);
+  final out = <_Tile>[];
+  for (var i = 0; i < _hc; i++) {
+    for (var j = 0; j < _hr; j++) {
+      final x = _zx - _zoom * _hcx + _zoom * (_hx + i * _pw + .45), y = _zy - _zoom * _hcy + _zoom * (_hy + j * _ph + .45);
+      final r = Rect.fromLTWH(x, y, _zoom * (_pw - .9), _zoom * (_ph - .9));
+      out.add(_Tile(r, _hash(i + 9, j) * .12, (r.center - const Offset(_zx, _zy)).distance / 560, 80 + rnd.next() * 160, rnd.next() * 80 - 40, rnd.next() * 2 - 1));
+    }
+  }
+  return out;
+}();
+
+void _glow(Canvas c, Offset at, double r, Color color, double alpha) {
+  if (alpha <= 0) return;
+  c.drawCircle(
+    at,
+    r,
+    Paint()
+      ..blendMode = BlendMode.plus
+      ..shader = ui.Gradient.radial(at, r, [_a(color, alpha), _a(color, alpha * .35), _a(color, 0)], const [0, .35, 1]),
+  );
+}
+
+Shader _capiz(Rect r, double shade) => ui.Gradient.radial(
+  Offset(r.left + r.width * .35, r.top + r.height * .3),
+  math.max(r.width, r.height) * .8,
+  [OpeningColors.flareCore, shade > .06 ? OpeningColors.goldLight : OpeningColors.goldWarm, OpeningColors.capizEdge],
+  const [0, .55, 1],
+);
+
+void _puff(Canvas c, Offset at, double r, Color lit, Color shade, double alpha) {
+  if (alpha <= 0) return;
+  c.drawCircle(
+    at,
+    r,
+    Paint()
+      ..shader = ui.Gradient.radial(at, r, [_a(lit, alpha), _a(shade, alpha * .75), _a(shade, 0)], const [0, .55, 1], TileMode.clamp, null,
+          at + Offset(r * .35, -r * .4), r * .05),
+  );
+}
+
+class _FilmPainter extends CustomPainter {
+  _FilmPainter(this.t, this.scale, this.offset, this.res);
+
+  final double t, scale, res;
   final Offset offset;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final a = _seg(t, 0, .8);
-    final swA = _seg(t, .78, .95) * (1 - _seg(t, 1.8, 2.3));
-    final program = _FilmAssets.sea;
-    if (program != null) {
-      final shader = program.fragmentShader()
-        ..setFloat(0, t)
-        ..setFloat(1, a)
-        ..setFloat(2, _hor)
-        ..setFloat(3, _tipX(t))
-        ..setFloat(4, swA)
-        ..setFloat(5, 1)
-        ..setFloat(6, .5)
-        ..setFloat(7, scale)
-        ..setFloat(8, offset.dx)
-        ..setFloat(9, offset.dy);
-      canvas.drawRect(Offset.zero & size, Paint()..shader = shader);
-      return;
-    }
-    canvas.drawRect(Offset.zero & size, Paint()..color = OpeningColors.navy);
+    final art = _Art.of(res);
     canvas.save();
     canvas.translate(offset.dx, offset.dy);
     canvas.scale(scale);
-    canvas.drawRect(
-      const Rect.fromLTRB(-2000, _hor, 2360, 2000),
-      Paint()
-        ..shader = ui.Gradient.linear(const Offset(0, _hor), const Offset(0, _h), [
-          OpeningColors.seaFallbackTop.withValues(alpha: a),
-          OpeningColors.seaFallbackDeep.withValues(alpha: a),
-        ]),
+    if (t < 2.85) {
+      _town(canvas, art);
+    } else {
+      _seal(canvas);
+    }
+    // The town fades up out of the launch window's Deep Forest.
+    final open = 1 - _oC(_seg(t, 0, .45));
+    if (open > 0) canvas.drawRect(const Rect.fromLTRB(-400, -400, 760, 1160), Paint()..color = _a(OpeningColors.forest, open));
+    canvas.restore();
+  }
+
+  void _town(Canvas c, _Art art) {
+    final dk = _ioC(_seg(t, 0, 1.5)), settle = _oC(_seg(t, 0, 1.6)), zp = _ioC(_seg(t, 1.8, 2.85));
+
+    final sky = [for (var i = 0; i < 5; i++) _mix(OpeningColors.skyDay[i], OpeningColors.skyDusk[i], dk)];
+    c.drawRect(
+      const Rect.fromLTRB(-400, -400, 760, 1160),
+      Paint()..shader = ui.Gradient.linear(Offset.zero, const Offset(0, _h), sky, const [0, .3, .47, .58, .64]),
     );
-    canvas.restore();
-  }
 
-  @override
-  bool shouldRepaint(_SeaPainter old) => old.t != t || old.scale != scale || old.offset != offset;
-}
-
-// ---------------------------------------------------------------------------
-// The wave: its own shader layer, made of the same sea water.
-
-class _WavePainter extends CustomPainter {
-  _WavePainter(this.t, this.scale, this.offset);
-
-  final double t, scale;
-  final Offset offset;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final a = _seg(t, .78, .95) * (1 - _seg(t, 2.05, 2.45));
-    final program = _FilmAssets.wave;
-    if (a <= 0 || program == null) return;
-    final shader = program.fragmentShader()
-      ..setFloat(0, t)
-      ..setFloat(1, _tipX(t))
-      ..setFloat(2, _ioC(_seg(t, 1.75, 2.4)))
-      ..setFloat(3, a)
-      ..setFloat(4, scale)
-      ..setFloat(5, offset.dx)
-      ..setFloat(6, offset.dy);
-    canvas.drawRect(Offset.zero & size, Paint()..shader = shader);
-  }
-
-  @override
-  bool shouldRepaint(_WavePainter old) => old.t != t || old.scale != scale || old.offset != offset;
-}
-
-// ---------------------------------------------------------------------------
-// The foreground: the drop, the map, the spray, the rice and the palm.
-
-Color _cloud(double a) => OpeningColors.cloud.withValues(alpha: _cl(a));
-
-class _FilmPainter extends CustomPainter {
-  _FilmPainter(this.t, this.map, this.edge);
-
-  final double t;
-  final ui.Image? map;
-  final ui.Image? edge;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final k = _zoom(t);
-    canvas.save();
-    canvas.translate(_cx, _cy);
-    canvas.scale(k);
-    canvas.translate(-_cx, -_cy);
-    _drop(canvas);
-    _map(canvas);
-    _splash(canvas);
-    _Land(t).paint(canvas);
-    canvas.restore();
-  }
-
-  void _drop(Canvas canvas) {
-    if (t < .5) {
-      final f = _iQ(_seg(t, .12, .5)), y = _lerp(70, _imp - 6, f), a = _seg(t, .04, .14);
-      // Its reflection rises to meet it.
-      final ry = _imp + (_imp - y) * .32, ra = a * .5 * f;
-      canvas.save();
-      canvas.translate(_cx + math.sin(t * 30) * .6, ry);
-      canvas.scale(1, -.55);
-      _dropShape(canvas, ra);
-      canvas.restore();
-      canvas.drawRect(
-        Rect.fromLTWH(_cx - .6, y - 30 * f, 1.2, 30 * f),
-        Paint()..shader = ui.Gradient.linear(Offset(0, y - 30), Offset(0, y), [_cloud(0), _cloud(.3 * a)]),
-      );
-      canvas.save();
-      canvas.translate(_cx, y);
-      canvas.scale(1, 1 + .3 * f);
-      _dropShape(canvas, a);
-      canvas.restore();
-      return;
+    // Houses as the subject: framed ~18% closer and settling in. The push
+    // into the window starts exactly from that framing; [par] is each
+    // layer's depth (sky far, lamps near).
+    final s0 = _lerp(1.3, 1.18, settle);
+    void cam(double par, void Function() draw) {
+      final sp = math.pow(s0, par).toDouble();
+      final k = sp * math.pow(math.pow(_zoom, par) / sp, zp);
+      final hx = 180 + sp * (_hcx - 225), hy = 490 + sp * (_hcy - 470);
+      final px = _lerp(hx, _zx, zp), py = _lerp(hy, _zy, zp);
+      c.save();
+      c.translate(px - k * _hcx, py - k * _hcy);
+      c.scale(k.toDouble());
+      draw();
+      c.restore();
     }
-    final fl = _seg(t, .5, .9);
-    if (fl < 1) {
-      canvas.save();
-      canvas.translate(_cx, _imp);
-      canvas.scale(1, .24);
-      canvas.drawCircle(
-        Offset.zero,
-        46,
-        Paint()..shader = ui.Gradient.radial(Offset.zero, 46, [_cloud(math.sin(math.pi * fl) * .6), _cloud(0)]),
-      );
-      canvas.restore();
-    }
-    final a = t - .5;
-    if (a < .55) {
-      final paint = Paint()..color = _cloud(.9 * (1 - a / .55));
-      for (final c in _particles.crown) {
-        final y = _imp + c.vy * a + 230 * a * a;
-        if (y > _imp + 1) continue;
-        canvas.drawOval(Rect.fromCenter(center: Offset(_cx + c.vx * a, y), width: c.r * 2, height: c.r * 2.6), paint);
+
+    cam(.35, () {
+      for (final s in _stars) {
+        final a = _sm(.6, 1, dk) * (.4 + .4 * math.sin(t * 3.6 + s.p));
+        if (a > 0) c.drawCircle(Offset(s.x, s.y * .8), s.r, Paint()..color = _a(OpeningColors.mint, a * .7));
       }
-    }
-    final j = _seg(t, .58, .95);
-    if (j > 0 && j < 1) {
-      canvas.save();
-      canvas.translate(_cx, _imp - 40 * math.sin(math.pi * j));
-      canvas.scale(.45);
-      _dropShape(canvas, 1 - j * .5);
-      canvas.restore();
-    }
-  }
-
-  void _dropShape(Canvas canvas, double alpha) {
-    if (alpha <= 0) return;
-    final path = Path()
-      ..moveTo(0, -12)
-      ..cubicTo(3, -6, 6.5, -1, 6.5, 3)
-      ..arcTo(Rect.fromCircle(center: const Offset(0, 3), radius: 6.5), 0, math.pi, false)
-      ..cubicTo(-6.5, -1, -3, -6, 0, -12)
-      ..close();
-    canvas.drawPath(
-      path,
-      Paint()
-        ..shader = ui.Gradient.radial(
-          const Offset(0, 2),
-          8,
-          [
-            OpeningColors.blue.withValues(alpha: .25 * alpha),
-            OpeningColors.dropLight.withValues(alpha: .55 * alpha),
-            _cloud(.95 * alpha),
-          ],
-          const [0, .7, 1],
-          TileMode.clamp,
-          null,
-          const Offset(-1, 3),
-          1,
-        ),
-    );
-    canvas.save();
-    canvas.translate(-2.2, 1);
-    canvas.rotate(-.4);
-    canvas.drawOval(
-      Rect.fromCenter(center: Offset.zero, width: 2.6, height: 4),
-      Paint()..color = AppColors.surface.withValues(alpha: .95 * alpha),
-    );
-    canvas.restore();
-  }
-
-  /// Spray thrown off the wave's crest.
-  void _splash(Canvas canvas) {
-    final strength = _seg(t, .78, .98) * (1 - _seg(t, 1.85, 2.3));
-    if (strength <= 0) return;
-    for (final s in _particles.spray) {
-      final a = t - s.b;
-      if (a < 0 || a > .7) continue;
-      canvas.drawCircle(
-        Offset(_tipX(s.b) - 8 + s.vx * a, _cy - 20 + s.dy + s.vy * a + 260 * a * a),
-        s.r,
-        Paint()..color = _cloud((1 - a / .7) * .8 * strength),
-      );
-    }
-  }
-
-  /// Mayon (tool/opening_art/mayon.py), washed into view behind the wave's head, then gliding
-  /// into its place on the seal.
-  void _map(Canvas canvas) {
-    final image = map;
-    final tx = _tipX(t);
-    if (image == null || tx < 60) return;
-    final mq = _ioC(_seg(t, 2.85, 3.45)), alpha = 1 - _seg(t, 3.2, 3.55);
-    if (alpha <= 0) return;
-    final s = _lerp(1.04, 1, _oC(_seg(t, 1.4, 2.3))) * _lerp(1, .345, mq);
-
-    canvas.save();
-    if (tx < 520) {
-      final clip = Path()..moveTo(-10, 120);
-      for (var y = 120.0; y <= 520; y += 8) {
-        clip.lineTo(tx - 60 + 10 * math.sin(y / 17 + t * 8) + 5 * math.sin(y / 7 - t * 11), y);
-      }
-      clip
-        ..lineTo(-10, 520)
-        ..close();
-      canvas.clipPath(clip);
-    }
-    canvas.translate(_cx - 4.6 * mq, _cy - 10 * mq);
-    canvas.scale(s);
-    const box = Rect.fromLTWH(-115, -150, 230, 300);
-    final src = Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble());
-
-    // The land, tinted sage while it is wet, with a band of light passing
-    // down it as it dries: both only on the land itself.
-    canvas.saveLayer(box, Paint()..color = AppColors.surface.withValues(alpha: alpha));
-    canvas.drawImageRect(image, src, box, Paint()..filterQuality = FilterQuality.medium);
-    canvas.drawRect(box, Paint()
-      ..blendMode = BlendMode.srcATop
-      ..color = OpeningColors.blue.withValues(alpha: .5 * (1 - _seg(t, 1.2, 2.3))));
-    final sy = _lerp(-80, 380, _seg(t, 1.25, 2.5)) - 150;
-    canvas.drawRect(
-      Rect.fromLTWH(-115, sy - 50, 230, 80),
-      Paint()
-        ..blendMode = BlendMode.srcATop
-        ..shader = ui.Gradient.linear(
-          Offset(0, sy - 50),
-          Offset(0, sy + 30),
-          [_cloud(0), AppColors.surface.withValues(alpha: .6), _cloud(0)],
-          const [0, .75, 1],
-        ),
-    );
-    canvas.restore();
-
-    final edgeImage = edge;
-    final edgeAlpha = alpha * _seg(t, 1.2, 1.9) * _lerp(.85, .4, _seg(t, 2.0, 2.6));
-    if (edgeImage != null && edgeAlpha > 0) {
-      canvas.drawImageRect(
-        edgeImage,
-        Rect.fromLTWH(0, 0, edgeImage.width.toDouble(), edgeImage.height.toDouble()),
-        box,
-        Paint()
-          ..filterQuality = FilterQuality.medium
-          ..color = AppColors.surface.withValues(alpha: _cl(edgeAlpha)),
-      );
-    }
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(_FilmPainter old) => old.t != t || old.map != map || old.edge != edge;
-}
-
-// ---------------------------------------------------------------------------
-// Rice and palm, drawn in code so they grow, unfold and bend.
-
-typedef _P = Offset;
-
-_P _q(_P a, _P c, _P b, double u) =>
-    Offset((1 - u) * (1 - u) * a.dx + 2 * (1 - u) * u * c.dx + u * u * b.dx, (1 - u) * (1 - u) * a.dy + 2 * (1 - u) * u * c.dy + u * u * b.dy);
-
-_P _qt(_P a, _P c, _P b, double u) {
-  final x = 2 * (1 - u) * (c.dx - a.dx) + 2 * u * (b.dx - c.dx);
-  final y = 2 * (1 - u) * (c.dy - a.dy) + 2 * u * (b.dy - c.dy);
-  final l = math.sqrt(x * x + y * y);
-  return l == 0 ? const Offset(1, 0) : Offset(x / l, y / l);
-}
-
-class _Land {
-  _Land(this.t);
-
-  final double t;
-  double _bend = 0, _bh = 220;
-
-  /// Bends a point by the wind, more the higher it is.
-  _P _bp(_P p) {
-    final s = _cl(-p.dy / _bh);
-    return Offset(p.dx + _bend * s * s, p.dy);
-  }
-
-  void paint(Canvas canvas) {
-    if (t < 1.85) return;
-    final mq = _ioC(_seg(t, 2.85, 3.5)), fade = 1 - _seg(t, 3.15, 3.5);
-    if (fade <= 0) return;
-    final push = 20 * math.exp(-math.max(0, t - 2.05) * 2.4) * _seg(t, 1.85, 2.05);
-    final breeze = math.sin(t * 2.1) * 4 * _seg(t, 2.1, 2.6);
-
-    canvas.save();
-    canvas.translate(_lerp(24, 101, mq), _lerp(690, 365, mq));
-    canvas.rotate(_lerp(0, .12, mq));
-    canvas.scale(_lerp(1, .48, mq));
-    _bend = push + breeze;
-    _withAlpha(canvas, _seg(t, 1.85, 1.95) * fade, _rice);
-    canvas.restore();
-
-    final sc = _lerp(1, .72, mq);
-    canvas.save();
-    canvas.translate(_lerp(350, 275, mq), _lerp(700, 411, mq));
-    canvas.rotate(_lerp(-.18, 0, _oC(_seg(t, 1.95, 2.6))));
-    canvas.scale(sc);
-    _bend = -(push * .7 + breeze * 1.3);
-    _palm(canvas, _seg(t, 1.95, 2.05) * fade);
-    canvas.restore();
-  }
-
-  void _withAlpha(Canvas canvas, double alpha, void Function(Canvas) draw) {
-    if (alpha <= 0) return;
-    if (alpha >= 1) return draw(canvas);
-    canvas.saveLayer(null, Paint()..color = AppColors.surface.withValues(alpha: alpha));
-    draw(canvas);
-    canvas.restore();
-  }
-
-  /// A leaf blade: a tapered ribbon along a curve, with a light edge.
-  void _blade(Canvas canvas, _P a, _P c, _P b, double w, double grow, Paint fill, Color edge) {
-    if (grow <= 0) return;
-    const n = 16;
-    final left = <Offset>[], right = <Offset>[];
-    for (var i = 0; i <= n; i++) {
-      final u = i / n * grow, p = _q(a, c, b, u), tn = _qt(a, c, b, u);
-      final ww = w * math.pow(math.sin(math.pi * math.min(.98, u * .92 + .04)), .7) * (u < grow - .02 ? 1 : .3);
-      left.add(_bp(Offset(p.dx - tn.dy * ww, p.dy + tn.dx * ww)));
-      right.add(_bp(Offset(p.dx + tn.dy * ww, p.dy - tn.dx * ww)));
-    }
-    final shape = Path()..addPolygon([...left, ...right.reversed], true);
-    canvas.drawPath(shape, fill);
-    canvas.drawPath(
-      Path()..addPolygon(left, false),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = .7
-        ..color = edge,
-    );
-  }
-
-  void _curve(Canvas canvas, _P a, _P c, _P b, double grow, double width, Paint paint) {
-    if (grow <= 0) return;
-    final points = [for (var i = 0; i <= 18; i++) _bp(_q(a, c, b, i / 18 * grow))];
-    canvas.drawPath(
-      Path()..addPolygon(points, false),
-      paint
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = width
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
-  }
-
-  static const _riceLeaves = [
-    (Offset(0, 0), Offset(-10, -70), Offset(-44, -128), 6.5),
-    (Offset(2, 0), Offset(20, -58), Offset(70, -92), 5.5),
-    (Offset(0, 0), Offset(-4, -105), Offset(-24, -172), 5.0),
-    (Offset(4, 0), Offset(44, -36), Offset(104, -54), 4.5),
-    (Offset(0, 0), Offset(8, -80), Offset(14, -148), 4.5),
-  ];
-
-  static const _riceStems = [
-    (a: Offset(3, 0), c: Offset(8, -120), b: Offset(26, -204), dc: Offset(96, -238), de: Offset(150, -118), ph: 0.0),
-    (a: Offset(5, 0), c: Offset(16, -104), b: Offset(44, -178), dc: Offset(112, -196), de: Offset(168, -78), ph: 1.3),
-    (a: Offset(1, 0), c: Offset(-2, -112), b: Offset(4, -192), dc: Offset(62, -228), de: Offset(98, -132), ph: 2.4),
-  ];
-
-  void _rice(Canvas canvas) {
-    _bh = 230;
-    final gs = _oC(_seg(t, 1.85, 2.45)), gl = _oC(_seg(t, 1.85, 2.4)), gp = _seg(t, 2.15, 2.8);
-    final leaf = Paint()
-      ..shader = ui.Gradient.linear(const Offset(0, 0), const Offset(0, -170), const [
-        OpeningColors.riceLeafDark,
-        OpeningColors.green,
-        OpeningColors.riceLeafLight,
-      ], const [0, .55, 1]);
-    for (var i = 0; i < _riceLeaves.length; i++) {
-      final l = _riceLeaves[i];
-      _blade(canvas, l.$1, l.$2, l.$3, l.$4, _cl(gl * 1.15 - i * .06), leaf, OpeningColors.riceLeafEdge.withValues(alpha: .35));
-    }
-    final stem = ui.Gradient.linear(const Offset(0, 0), const Offset(0, -210), const [
-      OpeningColors.riceStemBase,
-      OpeningColors.riceStemMid,
-      OpeningColors.riceHead,
-    ], const [0, .7, 1]);
-    for (final s in _riceStems) {
-      _curve(canvas, s.a, s.c, s.b, gs, 2.2, Paint()..shader = stem);
-      if (gs < 1) continue;
-      final sway = math.sin(t * 2.4 + s.ph) * 3 * _seg(t, 2.2, 2.7);
-      final de = Offset(s.de.dx + sway, s.de.dy + sway.abs() * .4);
-      final pg = _oC(_cl(gp * 1.4 - s.ph * .08));
-      _curve(canvas, s.b, s.dc, de, pg, 1.3, Paint()..color = OpeningColors.riceHead.withValues(alpha: .95));
-      // Grains appear one by one along the drooping head.
-      const ng = 13;
-      for (var i = 0; i < ng; i++) {
-        final u = .1 + i / ng * .9;
-        final pop = _oC(_cl((pg - u) / .12 + .2));
-        if (pop <= 0) continue;
-        final p = _bp(_q(s.b, s.dc, de, u)), tn = _qt(s.b, s.dc, de, u);
-        for (final side in const [-1.0, 1.0]) {
-          final ang = math.atan2(tn.dy, tn.dx) + side * .75;
-          final off = 4.6 * side;
-          final sc = pop * (1 - u * .25);
-          canvas.save();
-          canvas.translate(p.dx - tn.dy * off, p.dy + tn.dx * off);
-          canvas.rotate(ang);
-          canvas.scale(sc);
-          canvas.drawOval(Rect.fromCenter(center: const Offset(3, 0), width: 3.2, height: 1.8), Paint()..color = OpeningColors.grainHusk);
-          canvas.drawOval(Rect.fromCenter(center: const Offset(8, 0), width: 11.6, height: 5.2), Paint()..color = OpeningColors.gold);
-          canvas.drawOval(
-            Rect.fromCenter(center: const Offset(7, -.9), width: 6, height: 1.8),
-            Paint()..color = OpeningColors.grainShine.withValues(alpha: .9),
-          );
-          canvas.restore();
-        }
-      }
-    }
-  }
-
-  void _frond(Canvas canvas, List<_P> rach, double gr, double gu, bool dark, double scale) {
-    final a = rach[0], c = rach[1], b = rach[2];
-    _curve(canvas, a, c, b, gr, 2.4 * scale, Paint()..color = dark ? OpeningColors.palmRachisShade : OpeningColors.palmRachisLight);
-    const n = 17;
-    for (var i = 0; i < n; i++) {
-      final k = .1 + i / n * .88;
-      if (k > gr) break;
-      final open = _oC(_cl((gu - k * .55) / .45));
-      final p = _q(a, c, b, k), tn = _qt(a, c, b, k);
-      final len = (26 + 64 * math.sin(math.pi * (.15 + .75 * k))) * (1 - .25 * k) * scale, w = (5.2 - 2 * k) * scale;
-      for (final side in const [-1.0, 1.0]) {
-        final ang = side * _lerp(.06, 1.0 - .3 * k, open);
-        final ca = math.cos(ang), sa = math.sin(ang);
-        final dx = tn.dx * ca - tn.dy * sa, dy = tn.dx * sa + tn.dy * ca;
-        final tip = Offset(p.dx + dx * len, p.dy + dy * len + len * .22 * open);
-        final mid = Offset(p.dx + dx * len * .55, p.dy + dy * len * .55 - len * .06);
-        final fill = dark
-            ? (side > 0 ? OpeningColors.palmLeafShadeA : OpeningColors.palmLeafShadeB)
-            : (side > 0 ? OpeningColors.palmLeafLight : OpeningColors.green);
-        _blade(
-          canvas,
-          p,
-          mid,
-          tip,
-          w,
-          open > 0 ? 1 : 0,
-          Paint()..color = fill,
-          dark ? OpeningColors.palmEdgeShade.withValues(alpha: .15) : OpeningColors.palmEdgeLight.withValues(alpha: .42),
+      _glow(c, const Offset(320, 450), 220, OpeningColors.gold, .35 * (1 - dk) + .12);
+      _glow(c, const Offset(320, 465), 90, OpeningColors.flareCore, .3 * (1 - dk));
+      art.mayon.draw(c);
+      for (var i = 0; i < 16; i++) {
+        final p = ((t / 3.6) + i / 16) % 1;
+        _puff(
+          c,
+          Offset(150 + 4 + p * 90 * .75 + math.sin(p * 6 + i) * 3.75, 238 - 4 - p * 120 * .75 + math.sin(i * 2.1) * 3),
+          (5 + p * 26) * .75,
+          dk > .5 ? OpeningColors.steamDusk : OpeningColors.steamDay,
+          OpeningColors.steamShade,
+          (math.pow(math.sin(math.pi * p), .8) * .55 * (1 - dk * .5)).toDouble(),
         );
       }
+    });
+    cam(.6, () {
+      art.treesDay.draw(c);
+      art.treesDusk.draw(c, dk);
+    });
+    cam(1, () {
+      art.townDay.draw(c);
+      art.townDusk.draw(c, dk);
+      for (var wi = 0; wi < _windows.length; wi++) {
+        final w = _windows[wi];
+        final light = _windowLight(t, wi, w.hero);
+        if (light > 0) _glow(c, Offset(w.x + w.w / 2, w.y + w.h / 2), w.w * 1.6, OpeningColors.gold, .28 * light);
+        c.drawRect(Rect.fromLTWH(w.x, w.y, w.w, w.h), Paint()..color = OpeningColors.casing);
+        final dim = _mix(OpeningColors.capizDay, OpeningColors.capizDusk, dk * .8);
+        for (var i = 0; i < w.cols; i++) {
+          for (var j = 0; j < w.rows; j++) {
+            final r = Rect.fromLTWH(w.x + i * _pw + .45, w.y + j * w.ph + .45, _pw - .9, w.ph - .9);
+            final sh = _hash(i + wi * 9, j) * .12;
+            c.drawRect(r, Paint()..color = _mix(dim, OpeningColors.shade, sh));
+            if (light > 0) c.drawRect(r, Paint()..shader = _capiz(r, sh)..color = AppColors.surface.withValues(alpha: light));
+          }
+        }
+        c.drawRect(Rect.fromLTWH(w.x + w.w / 2 - .6, w.y, 1.2, w.h), Paint()..color = OpeningColors.casing);
+      }
+      final door = _oC(_seg(t, 1.0, 1.5)), lamps = _oC(_seg(t, .8, 1.3));
+      _glow(c, const Offset(192, 535), 40, OpeningColors.gold, .35 * door);
+      c.drawRect(
+        const Rect.fromLTRB(-60, 575, 420, 875),
+        Paint()
+          ..shader = ui.Gradient.linear(const Offset(0, 575), const Offset(0, 760), [
+            _mix(OpeningColors.roadDay, OpeningColors.roadDusk, dk),
+            _mix(OpeningColors.roadFarDay, OpeningColors.roadFarDusk, dk),
+          ]),
+      );
+      final lane = Paint()..color = _a(OpeningColors.laneMark, .18 * (1 - dk) + .05);
+      for (var i = 0; i < 8; i++) {
+        c.drawRect(Rect.fromLTWH(-20 + i * 60.0, 668, 26, 1.4), lane);
+      }
+      // The lights, again, in the wet street.
+      final plus = Paint()..blendMode = BlendMode.plus;
+      for (var wi = 0; wi < _windows.length; wi++) {
+        final w = _windows[wi];
+        final light = _windowLight(t, wi, w.hero);
+        if (light <= 0 || w.y > 440) continue;
+        c.drawRect(
+          Rect.fromLTWH(w.x + 2, 578, w.w - 4, 122),
+          plus..shader = ui.Gradient.linear(const Offset(0, 578), const Offset(0, 700), [_a(OpeningColors.gold, .22 * light), _a(OpeningColors.gold, 0)]),
+        );
+      }
+      for (final x in const [40.0, 232.0]) {
+        c.drawRect(
+          Rect.fromLTWH(x - 3, 580, 6, 160),
+          plus..shader = ui.Gradient.linear(const Offset(0, 580), const Offset(0, 740), [_a(OpeningColors.goldLight, .4 * lamps), _a(OpeningColors.goldLight, 0)]),
+        );
+      }
+      c.drawRect(
+        const Rect.fromLTWH(180, 578, 24, 90),
+        plus..shader = ui.Gradient.linear(const Offset(0, 578), const Offset(0, 668), [_a(OpeningColors.gold, .25 * door), _a(OpeningColors.gold, 0)]),
+      );
+    });
+    cam(1.25, () {
+      final lamps = _oC(_seg(t, .8, 1.3));
+      for (final x in const [40.0, 232.0]) {
+        final ironPaint = Paint()..color = OpeningColors.lampIron;
+        c.drawRect(Rect.fromLTWH(x - 1.4, 600, 2.8, 90), ironPaint);
+        c.drawRect(Rect.fromLTWH(x - 4, 686, 8, 6), ironPaint);
+        c.drawPath(
+          Path()
+            ..moveTo(x - 6, 600)
+            ..lineTo(x + 6, 600)
+            ..lineTo(x + 4, 586)
+            ..lineTo(x - 4, 586)
+            ..close(),
+          Paint()..color = _mix(OpeningColors.lampGlassOff, OpeningColors.goldPale, lamps),
+        );
+        c.drawPath(
+          Path()
+            ..moveTo(x - 6, 586)
+            ..lineTo(x, 579)
+            ..lineTo(x + 6, 586)
+            ..close(),
+          ironPaint,
+        );
+        c.drawRect(Rect.fromLTWH(x - 6, 600, 12, 1.6), ironPaint);
+        _glow(c, Offset(x, 593), 60, OpeningColors.gold, .55 * lamps);
+        _glow(c, Offset(x, 593), 14, OpeningColors.flareCore, .8 * lamps);
+      }
+    });
+  }
+
+  // Deep Forest, the embers, and the capiz panes folding into them.
+  void _seal(Canvas c) {
+    c.drawRect(
+      const Rect.fromLTRB(-400, -400, 760, 1160),
+      Paint()
+        ..shader = ui.Gradient.radial(const Offset(180, 330), 560, [OpeningColors.forestLight, OpeningColors.forest, OpeningColors.forestDeep], const [0, .45, 1], TileMode.clamp, null,
+            const Offset(180, 300), 20),
+    );
+    final emberA = _seg(t, 3.05, 3.8);
+    for (final e in _embers) {
+      final a = emberA * (.3 + .3 * math.sin(t * 3.3 + e.p));
+      final y = ((e.y - (t - 2.85) * e.v) % 760 + 760) % 760;
+      _glow(c, Offset(e.x + math.sin(t * 1.4 + e.p) * 6, y), e.r * 5, OpeningColors.gold, a * .6);
+    }
+    if (t >= 3.65 + .78) return;
+    final wood = 1 - _oC(_seg(t, 2.91, 3.45));
+    if (wood > 0) c.drawRect(const Rect.fromLTRB(-400, -400, 760, 1160), Paint()..color = _a(OpeningColors.casing, wood));
+    for (final o in _tiles0) {
+      final st = 2.85 + o.delay * .3, p = _ioC(_seg(t, st, st + .54)), fade = 1 - _seg(t, st + .36, st + .78);
+      if (fade <= 0) continue;
+      final cx = o.rect.center.dx, cy = o.rect.center.dy;
+      c.save();
+      c.translate(cx + o.dx * p, cy - o.drift * p);
+      c.rotate((o.spin + .8) * p);
+      final s = _lerp(1, .04, p);
+      c.scale(s);
+      c.translate(-cx, -cy);
+      c.drawRect(o.rect, Paint()..shader = _capiz(o.rect, o.shade)..color = AppColors.surface.withValues(alpha: fade));
+      c.restore();
+      if (p > .3) _glow(c, Offset(cx + o.dx * p, cy - o.drift * p), 10, OpeningColors.gold, .5 * fade * p);
     }
   }
 
-  void _palm(Canvas canvas, double alpha) {
-    _bh = 210;
-    final gr = _oC(_seg(t, 1.95, 2.45)), gu = _seg(t, 2.05, 2.85);
-    _withAlpha(canvas, alpha * .85, (c) => _frond(c, const [Offset(0, 0), Offset(-8, -120), Offset(-58, -205)], gr, gu, true, .85));
-    _withAlpha(canvas, alpha, (c) => _frond(c, const [Offset(0, 0), Offset(-34, -146), Offset(-168, -182)], gr, gu, false, 1));
-  }
+  @override
+  bool shouldRepaint(_FilmPainter old) => old.t != t || old.scale != scale || old.offset != offset || old.res != res;
 }
 
 // ---------------------------------------------------------------------------
-// Over the seal: its sweep of light and ripple rings, and the gold flare.
+// Over the seal: its ripple rings, the sweep of light, and the gold flare.
 
 class _LightPainter extends CustomPainter {
   _LightPainter(this.t);
@@ -790,15 +1106,10 @@ class _LightPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final seal = _SealGeom.at(t);
-    final k = _zoom(t);
-    canvas.save();
-    canvas.translate(_cx, _cy);
-    canvas.scale(k);
-    canvas.translate(-_cx, -_cy);
     final centre = Offset(_cx, seal.y);
     final r = seal.r;
 
-    final sw = _seg(t, 3.6, 4.15);
+    final sw = _seg(t, 3.4, 3.9);
     if (sw > 0 && sw < 1) {
       canvas.save();
       canvas.clipPath(Path()..addOval(Rect.fromCircle(center: centre, radius: r)));
@@ -810,30 +1121,31 @@ class _LightPainter extends CustomPainter {
           ..shader = ui.Gradient.linear(
             Offset(_cx + bx - 40, seal.y - 20),
             Offset(_cx + bx + 40, seal.y + 20),
-            [_cloud(0), _cloud(.5), _cloud(0)],
+            [_a(OpeningColors.mint, 0), _a(OpeningColors.mint, .5), _a(OpeningColors.mint, 0)],
             const [0, .5, 1],
           ),
       );
       canvas.restore();
     }
 
-    for (final (start, blue) in const [(3.0, false), (3.16, true), (4.05, false)]) {
+    for (final (start, color, alpha, late) in const [
+      (3.05, OpeningColors.mint, .5, false),
+      (3.21, OpeningColors.sage, .5, false),
+      (3.4, OpeningColors.mint, .3, true),
+    ]) {
       final p = _seg(t, start, start + 1.0);
       if (p <= 0 || p >= 1) continue;
-      final late = start > 4;
-      final color = blue ? OpeningColors.blue : OpeningColors.cloud;
       canvas.drawCircle(
         centre,
         r * (late ? 1 : seal.rr) + 70 * _oC(p),
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 6 * (1 - p) + .5
-          ..color = color.withValues(alpha: (1 - p) * (late ? .3 : .5)),
+          ..color = _a(color, (1 - p) * alpha),
       );
     }
-    canvas.restore();
 
-    final p = _seg(t, 3.75, 4.35);
+    final p = _seg(t, 3.35, 3.8);
     if (p > 0 && p < 1) {
       final a = math.sin(math.pi * p);
       canvas.save();
@@ -844,10 +1156,10 @@ class _LightPainter extends CustomPainter {
         1,
         Paint()
           ..shader = ui.Gradient.radial(Offset.zero, 1, [
-            OpeningColors.flareCore.withValues(alpha: .95 * a),
-            OpeningColors.gold.withValues(alpha: .85 * a),
-            OpeningColors.gold.withValues(alpha: .22 * a),
-            OpeningColors.gold.withValues(alpha: 0),
+            _a(OpeningColors.flareCore, .95 * a),
+            _a(OpeningColors.gold, .85 * a),
+            _a(OpeningColors.gold, .22 * a),
+            _a(OpeningColors.gold, 0),
           ], const [0, .15, .5, 1]),
       );
       canvas.restore();
@@ -856,6 +1168,50 @@ class _LightPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_LightPainter old) => old.t != t;
+}
+
+// ---------------------------------------------------------------------------
+// Film grain and a soft vignette over everything; lighter over the seal.
+
+class _GrainPainter extends CustomPainter {
+  _GrainPainter(this.t);
+
+  final double t;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final town = t < 2.85;
+    final grain = _Art._current?.grain;
+    if (grain != null) {
+      final frame = (t * 24).floor();
+      canvas.drawRect(
+        Offset.zero & size,
+        Paint()
+          ..blendMode = BlendMode.overlay
+          ..color = AppColors.surface.withValues(alpha: town ? .10 : .05)
+          ..shader = ImageShader(
+            grain,
+            TileMode.repeated,
+            TileMode.repeated,
+            Matrix4.translationValues(-(frame * 97 % 128).toDouble(), -(frame * 57 % 128).toDouble(), 0).storage,
+          ),
+      );
+    }
+    final centre = Offset(size.width / 2, size.height * .5);
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..shader = ui.Gradient.radial(
+          centre,
+          size.height * .75,
+          [_a(OpeningColors.shade, 0), _a(OpeningColors.shade, town ? .45 : .3)],
+          [math.min(.9, size.width * .35 / (size.height * .75)), 1],
+        ),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_GrainPainter old) => old.t != t;
 }
 
 /// The seal opens as a ripple: a wavering circle growing to its full size.

@@ -106,7 +106,7 @@ class AppTypography {
     color: AppColors.textMuted,
   );
 
-  /// The opening film's name, over the sea (owner's design, 2026-12-01).
+  /// The opening film's name, over Deep Forest under the seal.
   static const TextStyle openingTitle = TextStyle(
     fontFamily: sans,
     fontSize: 30,
@@ -116,13 +116,14 @@ class AppTypography {
     color: AppColors.surface,
   );
 
-  /// The opening film's tagline, in gold between two rules.
+  /// The opening film's tagline, in gold between two rules. 12 / 2.6 tracking
+  /// (owner, 2026-12-02: the line kept too close to the screen's edges).
   static const TextStyle openingTagline = TextStyle(
     fontFamily: sans,
-    fontSize: 13,
+    fontSize: 12,
     height: 1,
     fontWeight: FontWeight.w500,
-    letterSpacing: 3.4,
+    letterSpacing: 2.6,
     color: AppColors.gold500,
   );
 
