@@ -56,7 +56,7 @@ void main() {
       expect(nicanor.firstName, 'Nicanor');
       final photo = _unwrapAssetImage(demoProfileImageFor(nicanor));
       expect(photo.assetName, pendingDemoProfilePhotoAsset);
-      expect(pendingDemoProfilePhotoAsset, 'assets/images/Nicanor Sarmiento.png');
+      expect(pendingDemoProfilePhotoAsset, 'assets/images/demo/profile-nicanor.jpg');
     });
 
     test('Both Anacleto duplicate accounts share the same photo', () {
@@ -68,7 +68,7 @@ void main() {
       final photoB = _unwrapAssetImage(demoProfileImageFor(b));
       expect(photoA.assetName, duplicateDemoProfilePhotoAsset);
       expect(photoB.assetName, duplicateDemoProfilePhotoAsset);
-      expect(duplicateDemoProfilePhotoAsset, 'assets/images/Anacleto Dimaculangan.png');
+      expect(duplicateDemoProfilePhotoAsset, 'assets/images/demo/profile-anacleto.jpg');
     });
 
     test('an unrelated account (Perlita) never resolves to Nicanor or Anacleto assets', () {

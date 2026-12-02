@@ -2547,17 +2547,16 @@ class MockCatalog {
     'Anoling': ExistingFamilyMatch(familyName: 'Quiambao Family', barangay: 'Anoling'),
   };
 
-  /// Camalig's seed events, each with its PLACEHOLDER poster
-  /// (tool/placeholder_posters/events.ps1, 2026-12-01). The same five events
-  /// the demo backend serves (lib/demo/data/content_demo.dart). Dates are
-  /// days from today, so they stay upcoming. The poster file names are the
-  /// inherited ones; their numbering means nothing.
+  /// Camalig's seed events: the same five events, with the same AI-generated
+  /// photos, that the demo backend serves (lib/demo/data/content_demo.dart;
+  /// assets/images/demo/README.md). Dates are days from today, so they stay
+  /// upcoming.
   static final events = [
-    _seedEvent(4, '8:00 AM – 3:00 PM', 'Libreng Medical at Dental Mission', 'Rural Health Unit, Poblacion', 'assets/images/Event 1.png', 'Health'),
+    _seedEvent(4, '8:00 AM – 3:00 PM', 'Libreng Medical at Dental Mission', 'Rural Health Unit, Poblacion', 'assets/images/demo/medical.jpg', 'Health'),
     _seedEvent(6, '6:00 AM – 9:00 AM', 'Sumlang Lake Clean-up Drive', 'Sumlang Lake, Barangay Sumlang', 'assets/images/demo/lake-cleanup.jpg', 'Community'),
-    _seedEvent(11, '6:00 PM – 9:00 PM', 'Paskuhan sa Camalig: Christmas Tree Lighting', 'Camalig Town Plaza', 'assets/images/Event 1.3.png', 'Culture'),
-    _seedEvent(18, '4:00 PM – 8:00 PM', "Mayor's Cup Basketball Finals", 'Camalig Sports Complex', 'assets/images/Event 2.jpg', 'Sports'),
-    _seedEvent(25, '8:00 AM – 5:00 PM', 'Livelihood and Job Fair', 'Camalig Municipal Hall Grounds', 'assets/images/Event 3.png', 'Livelihood'),
+    _seedEvent(11, '6:00 PM – 9:00 PM', 'Paskuhan sa Camalig: Christmas Tree Lighting', 'Camalig Town Plaza', 'assets/images/demo/paskuhan.jpg', 'Culture'),
+    _seedEvent(18, '4:00 PM – 8:00 PM', "Mayor's Cup Basketball Finals", 'Camalig Sports Complex', 'assets/images/demo/basketball.jpg', 'Sports'),
+    _seedEvent(25, '8:00 AM – 5:00 PM', 'Livelihood and Job Fair', 'Camalig Municipal Hall Grounds', 'assets/images/demo/jobfair.jpg', 'Livelihood'),
   ];
 
   static EventItem _seedEvent(int inDays, String time, String title, String venue, String image, String category) {

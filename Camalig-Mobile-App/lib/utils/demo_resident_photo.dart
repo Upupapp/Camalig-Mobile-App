@@ -9,9 +9,9 @@ import '../models/resident_profile.dart';
 /// [demoProfileImageFor] instead of re-deriving either fact itself, so
 /// there's only one spot to update if an asset ever moves, and one place
 /// to extend when a new seeded resident gets a photo.
-const String verifiedDemoProfilePhotoAsset = 'assets/images/Perlita Profile.png';
-const String pendingDemoProfilePhotoAsset = 'assets/images/Nicanor Sarmiento.png';
-const String duplicateDemoProfilePhotoAsset = 'assets/images/Anacleto Dimaculangan.png';
+const String verifiedDemoProfilePhotoAsset = 'assets/images/demo/profile-perlita.jpg';
+const String pendingDemoProfilePhotoAsset = 'assets/images/demo/profile-nicanor.jpg';
+const String duplicateDemoProfilePhotoAsset = 'assets/images/demo/profile-anacleto.jpg';
 
 /// Every account id that shares a resident's single portrait — the
 /// Verified Perlita account and her duplicate registration are the same

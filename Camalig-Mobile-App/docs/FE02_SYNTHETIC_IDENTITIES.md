@@ -68,9 +68,11 @@ coverage, status mix and household shape:
 `tool/demo_identity_art/generate.py`. Generated, not drawn, so it can be regenerated, reviewed
 and argued with — the previous images could only be trusted.
 
-**No synthetic faces.** A generated portrait is either derived from real people or it is uncanny,
-and neither belongs in a municipal app. The avatars are initials on the app's navy. A placeholder
-that looks like a placeholder is more honest than a plausible stranger.
+**No synthetic faces** was the original rule: the avatars were initials on the app's navy.
+**Superseded for the profile photos on 2026-12-02 (owner, Camalig):** the three demo residents'
+profile photos are now AI-generated portraits of synthetic people
+(`assets/images/demo/profile-*.jpg`, see `assets/images/demo/README.md`). The ID and wallet cards
+below still carry no face.
 
 **The ID cards are unmistakably not IDs**: a full-width diagonal `DEMO ONLY` watermark, an
 explicit `SPECIMEN — DEMONSTRATION DATA — NOT A VALID GOVERNMENT ID` band, and a photo box

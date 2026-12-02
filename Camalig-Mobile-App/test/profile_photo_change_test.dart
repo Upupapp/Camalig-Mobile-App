@@ -99,7 +99,7 @@ void main() {
       final perlita = MockCatalog.demoAccounts.last;
       final profile = ResidentProfile.seedFrom(perlita);
       final image = _unwrapImage<AssetImage>(profileImageFor(perlita, profile.personal));
-      expect(image.assetName, 'assets/images/Perlita Profile.png');
+      expect(image.assetName, 'assets/images/demo/profile-perlita.jpg');
     });
 
     test('a saved custom photo takes priority over the seeded demo portrait', () {
@@ -127,7 +127,7 @@ void main() {
       final perlita = MockCatalog.demoAccounts.last;
       final profile = ResidentProfile.seedFrom(perlita);
       final image = _unwrapImage<AssetImage>(profileImageFor(perlita, profile.personal, approvedUrl: ''));
-      expect(image.assetName, 'assets/images/Perlita Profile.png');
+      expect(image.assetName, 'assets/images/demo/profile-perlita.jpg');
       expect(profileImageFor(null, null, approvedUrl: 'https://test.invalid/x'), isNull, reason: 'no account, no photo');
     });
   });

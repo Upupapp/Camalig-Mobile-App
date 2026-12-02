@@ -1,4 +1,4 @@
-"""Generate the demo identities' profile avatars and government-ID card images.
+"""Generate the demo identities' Digital ID wallet card images.
 
     python tool/demo_identity_art/generate.py        # from Camalig-Mobile-App/
 
@@ -8,10 +8,10 @@ argued with — the previous images could only be trusted.
 
 Two deliberate choices:
 
-* **No synthetic faces.** A generated portrait is either derived from real people
-  or it is uncanny, and neither belongs in a municipal app's demo data. The
-  avatars are initials on the app's navy. A placeholder that looks like a
-  placeholder is more honest than a plausible stranger.
+* **Profile photos are no longer made here.** They were initials avatars until
+  2026-12-02, when the owner asked for AI-generated portraits of synthetic people
+  instead (assets/images/demo/profile-*.jpg; see assets/images/demo/README.md).
+  avatar() is kept for reference and no longer called.
 
 * **The ID cards are unmistakably not IDs.** Full-width diagonal watermark, an
   explicit "SPECIMEN" band, and a photo box that carries initials rather than a
@@ -211,9 +211,11 @@ def main():
         raise SystemExit('run this from Camalig-Mobile-App/ — %s not found' % OUT)
     print('Generating demo identity art into %s/' % OUT)
     for name, av, idf, id_type, id_no, dob, addr, id_size in IDENTITIES:
-        avatar(name, os.path.join(OUT, av))
+        # The profile avatars became AI portraits of synthetic people on
+        # 2026-12-02 (owner); they are not regenerated here.
+        # avatar(name, os.path.join(OUT, av))
         # The demo ID card images were retired on 2026-12-01 (unused, and they
-        # carried the old app's addresses); only the avatars are made now.
+        # carried the old app's addresses); only the wallet cards are made now.
         # id_card(name, id_type, id_no, dob, addr, os.path.join(OUT, idf), id_size)
     for title, subtitle, name, id_no, fields, fn, size, back in WALLET:
         wallet_card(title, subtitle, name, id_no, fields, os.path.join(OUT, fn), size, back)

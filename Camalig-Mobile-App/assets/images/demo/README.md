@@ -1,6 +1,6 @@
 # Demo sample photos
 
-Pictures the in-app demo backend (`lib/demo/`) shows on the Home banners, Balita
+Pictures the in-app demo backend (`lib/demo/`) and the seed catalogue (`MockCatalog`) show on the Home banners, Balita
 posts, events and the demo resident's profile. They are served as `asset:` URLs
 (`lib/utils/app_image.dart`); a real build loads every picture from the server.
 
@@ -14,6 +14,9 @@ replaced the photos carried over from Pilar, most of which had a seaside backdro
 | File | Used for |
 |---|---|
 | `resident.jpg` | Juan Dela Cruz's profile and Digital ID photo (a synthetic face) |
+| `profile-perlita.jpg` | Perlita Quiambao's profile photo, the verified sign-in account (synthetic) |
+| `profile-nicanor.jpg` | Nicanor Sarmiento's profile photo, the pending account (synthetic) |
+| `profile-anacleto.jpg` | Anacleto Dimaculangan's profile photo, the duplicate accounts (synthetic) |
 | `medical.jpg` | Medical and dental mission event, its Balita post, banner 1 |
 | `lake-cleanup.jpg` | Sumlang Lake clean-up drive (upcoming) |
 | `basketball.jpg` | Mayor's Cup event and post |
@@ -37,7 +40,7 @@ Past events, each also on its Balita post where it has one:
 | `tree-planting.jpg` | Upland tree planting, Quirangay |
 | `barangay-assembly.jpg` | Barangay Assembly Day |
 
-Resized to 1200 × 800 (`paskuhan.jpg` 1480 × 634, the portrait 640 × 640), JPEG
+Resized to 1200 × 800 (`paskuhan.jpg` 1480 × 634, the portraits 640 × 640), JPEG
 quality 82. The onboarding pages' backgrounds are in `../welcome/`: page 1 is the
 owner's photo of Mayon over Camalig (enhanced, `tool/photo_enhance/`), pages 2 and 3
 are AI-generated like these.

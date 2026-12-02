@@ -19,6 +19,7 @@ class MasterFileService extends ChangeNotifier {
   static const _key = 'camalig_master_file_documents';
 
   Map<String, List<MasterFileDocument>> _byAccount = {};
+  static int _nextLocalId = 0;
   bool _loaded = false;
 
   bool get loaded => _loaded;
@@ -111,7 +112,10 @@ class MasterFileService extends ChangeNotifier {
   }) async {
     final existing = _byAccount[accountId] ?? [];
     final doc = MasterFileDocument(
-      id: 'mfd-${DateTime.now().microsecondsSinceEpoch}',
+      // The counter keeps two saves in the same clock tick apart: on Windows
+      // DateTime.now() can repeat its microsecond reading, and the Documents
+      // Uploaded list keys its cards by id (duplicate keys crash it).
+      id: 'mfd-${DateTime.now().microsecondsSinceEpoch}-${_nextLocalId++}',
       documentType: documentType,
       label: label,
       attachment: attachment,

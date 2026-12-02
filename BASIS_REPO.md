@@ -65,8 +65,11 @@ working tree only. Pilar was itself copied from Esperanza Mobile (`Upupapp/Esper
 - **Onboarding pages 2–3, the demo photos and the demo resident's portrait** are AI-generated
   for Camalig (Figma AI, 2026-12-02; synthetic people). See `assets/images/demo/README.md`.
 - **Posters** (`Home_Banner.png`, the five tab promos, the five event posters) are placeholders
-  regenerated from the Camalig seal and palette (`tool/placeholder_posters/`). The three
-  initials avatars are regenerated in Deep Forest (`tool/demo_identity_art/generate.py`).
+  regenerated from the Camalig seal and palette (`tool/placeholder_posters/`). The five event
+  posters were retired: the seed events use the AI event photos.
+- **The other three demo residents' profile photos** (the verified, pending and duplicate
+  sign-in accounts) are AI-generated portraits of synthetic people too (owner, 2026-12-02),
+  replacing the initials avatars. The Digital ID wallet cards still show no face.
 - **The opening film** is Camalig's own since 2026-12-02 (owner): five seconds on the heritage
   town at dusk (the stone belfry, the church of St. John the Baptist and the bahay na bato under
   Mayon), a push through a lit capiz window, then the seal; the seal and the name fly into the
