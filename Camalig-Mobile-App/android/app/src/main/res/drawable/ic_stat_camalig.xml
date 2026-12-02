@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The status-bar icon for push notifications: the Camalig municipal seal as a
+     silhouette - its outer ring with the two dots either side of "ALBAY", the
+     inner circle, and the four-paned shield at its centre (flag, church, Mayon,
+     1569), with Mayon's cone in its lower-left pane. Android draws small icons
+     from their shape alone (white on transparent, tinted), so the seal's colours
+     and lettering cannot show at this size; this is the shape that still reads
+     as the seal. The full-colour seal is the in-app banner's. (2026-12-02) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Outer ring -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M12,0.75A11.25,11.25 0,1 1,11.99,0.75ZM12,2.35A9.65,9.65 0,1 0,12.01,2.35Z" />
+    <!-- The two dots on the lettered band, low on either side of "ALBAY" -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M5.1,18.2A0.7,0.7 0,1 1,5.09,18.2ZM18.9,18.2A0.7,0.7 0,1 1,18.89,18.2Z" />
+    <!-- Inner circle -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M12,4.6A7.4,7.4 0,1 1,11.99,4.6ZM12,5.7A6.3,6.3 0,1 0,12.01,5.7Z" />
+    <!-- The four-paned shield: a frame and its cross -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M8.6,7.6H15.4V14.4H8.6ZM9.3,8.3V10.65H11.65V8.3ZM12.35,8.3V10.65H14.7V8.3ZM9.3,11.35V13.7H11.65V11.35ZM12.35,11.35V13.7H14.7V11.35Z" />
+    <!-- Mayon's cone in the lower-left pane -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M9.3,13.7L10.475,11.95L11.65,13.7Z" />
+</vector>

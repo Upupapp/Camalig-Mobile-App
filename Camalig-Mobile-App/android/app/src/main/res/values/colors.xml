@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- AppColors.navy900 (#0C3B2E) — the colour SplashScreen paints as its
+         own background. The OS draws the launch window before Flutter's first
+         frame, so if the two disagree the citizen sees a flash of the wrong
+         colour on every cold start. Keep this in step with
+         lib/theme/app_colors.dart. -->
+    <color name="camalig_navy_900">#FF0C3B2E</color>
+    <!-- AppColors.brand700 (#2F5035): the tint Android gives the push notification's
+         seal icon (2026-10-16). -->
+    <color name="camalig_brand_700">#FF2F5035</color>
+	<color name="ic_launcher_background">#FFFFFF</color>
+</resources>
