@@ -4,7 +4,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE occasion: a quiet, filmic heritage opening in one phone screen
-   IDEA one continuous camera move: Mayon at dawn, past a gabi leaf, into the town at dusk, through a capiz window to the seal
+   IDEA one camera move: the heritage town at dusk, through a capiz window, to the seal
    PICTURE the phone playing the film, beside its storyboard
    COLOUR the app's own: Deep Forest ground, Sage, Copper, Mayon Gold
    TYPE Inter, as the app
@@ -52,14 +52,14 @@ body{font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
     </div>
     <div class="controls">
       <button type="button" id="play">Replay</button>
-      <input type="range" id="scrub" min="0" max="7000" step="10" value="0" aria-label="Scrub animation">
+      <input type="range" id="scrub" min="0" max="5000" step="10" value="0" aria-label="Scrub animation">
       <span class="clock" id="clock">0.0s</span>
     </div>
   </div>
 
   <div class="notes">
     <h1>Camalig opening film, take two</h1>
-    <p>Seven seconds, one continuous camera move, painted in the app's own palette. It ends on the same frame as the current opening film (seal, BAYAN NG CAMALIG, gold-ruled tagline), so the seal's flight into the welcome pages stays as it is. Tap the phone to skip; click a beat to jump to it.</p>
+    <p>Five seconds, one continuous camera move on Camalig's heritage houses, painted in the app's own palette. It ends on the same frame as the current opening film (seal, BAYAN NG CAMALIG, gold-ruled tagline), so the seal's flight into the welcome pages stays as it is. Tap the phone to skip; click a beat to jump to it.</p>
     <ol class="beats" id="beats"></ol>
     <div class="swatches">
       <span><i style="background:#0C3B2E"></i>Deep Forest</span>
@@ -69,7 +69,7 @@ body{font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
       <span><i style="background:#EEF5EF"></i>Mint cloud</span>
     </div>
     <div class="spec">
-      <div><b>Transitions</b>A gabi leaf passes the lens (dawn to town), then a capiz-pane match cut (town to seal). Both cover the whole frame.</div>
+      <div><b>Transitions</b>The town fades up from Deep Forest, the colour of the launch screen, then a capiz-pane match cut carries it into the seal.</div>
       <div><b>Hand-off</b>Last frame matches the app's: seal at the same place and size, so its Hero flight into the welcome header is unchanged.</div>
       <div><b>Built for porting</b>Drawn on a 360 x 760 stage like the app's film, so every coordinate maps straight onto a CustomPainter.</div>
     </div>
@@ -81,7 +81,7 @@ const SEAL_URI='data:image/webp;base64,UklGRjK1AABXRUJQVlA4WAoAAAAQAAAALwIALwIAQ
 {
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d'),screenEl=$('screen');
-const DW=360,DH=760,END=7000;
+const DW=360,DH=760,END=5000;
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
 const lerp=(a,b,t)=>a+(b-a)*t;
 const P=(t,a,b)=>clamp((t-a)/(b-a));
@@ -100,14 +100,12 @@ const C={forest950:'#072820',forest900:'#0C3B2E',forest800:'#114737',forest700:'
   gold:'#FFBA00',gold300:'#FFD45C',gold100:'#FFF0C6',flare:'#FFF3D6'};
 
 /* Timeline (ms) */
-const T={sun:[0,2400],leaf:[2000,3000],swap:2450,settle:[2450,3700],dusk:[2600,4300],lights:[3050,4200],zoom:[4300,5400],
-  tiles:[5400,6250],seal:[5650,6300],flare:[5950,6500],title:[6150,6700],tag:[6300,6850]};
+const T={open:[0,450],settle:[0,1600],dusk:[0,1500],lights:[700,1500],door:[1000,1500],lamps:[800,1300],zoom:[1800,2850],
+  tiles:[2850,3500],seal:[3050,3650],lift:[3350,3850],sweep:[3400,3900],flare:[3350,3800],title:[3500,4050],tag:[3650,4200]};
 const BEATS=[
-  ['0.0–2.0s','Daybreak over Mayon','The sun breaks over Mayon\'s shoulder, mist lifts off the Quitinday hills and steam trails from the summit.',0],
-  ['2.0–3.0s','Gabi leaf passes the lens','A backlit taro leaf, the wrapper of pinangat, sweeps past the camera and carries us into town.',2000],
-  ['2.5–4.3s','The heritage town at dusk','The stone belfry, the church of St. John the Baptist and the bahay na bato settle into frame as day turns to dusk and the capiz windows, lamps and wet street light up.',2450],
-  ['4.3–5.4s','Through the capiz window','The camera pushes into one lit window until its shell panes fill the screen.',4300],
-  ['5.4–7.0s','The seal','The panes fold into embers over Deep Forest, the seal ripples open, then the name and tagline arrive exactly as in the app.',5400]];
+  ['0.0–1.5s','The heritage town at dusk','Out of the Deep Forest launch colour, the stone belfry, the church of St. John the Baptist and the bahay na bato settle into frame under Mayon\'s silhouette, and the capiz windows, lamps and wet street light up.',0],
+  ['1.8–2.9s','Through the capiz window','The camera pushes into one lit window of the ancestral house until its shell panes fill the screen.',1800],
+  ['2.9–5.0s','The seal','The panes fold into embers over Deep Forest, the seal ripples open, then the name and tagline arrive exactly as in the app.',2850]];
 $('beats').innerHTML=BEATS.map((b,i)=>`<li data-i="${i}"><span class="t">${b[0]}</span><div><b>${b[1]}</b><span>${b[2]}</span></div></li>`).join('');
 
 /* Canvas sizing: the 360 x 760 stage covers the screen, as in the app */
@@ -153,26 +151,6 @@ function mayon(o){
   }});
 }
 
-/* Quitinday-style hills: rounded cones, lit on the sun side, mist pooling in the valleys */
-function hills(L){
-  const bumps=[];seed=L.seed;
-  for(let i=0;i<L.n;i++){const x=-40+(i+.5)*(440/L.n)+(rnd()-.5)*L.jit;bumps.push([x,L.h[0]+rnd()*(L.h[1]-L.h[0]),L.w[0]+rnd()*(L.w[1]-L.w[0])])}
-  (L.extra||[]).forEach(b=>bumps.push(b));
-  const ridge=x=>{let m=0;for(const b of bumps){const z=(x-b[0])/b[2],v=b[1]*Math.exp(-z*z);if(v>m)m=v}return L.base-m};
-  const sh=hex(L.sh),mid=hex(L.mid),li=hex(L.li),rim=hex(L.rim),mist=hex(L.mist),hz=hex(L.haze);
-  const t=terrain({y0:L.y0,y1:L.y1,ridge,shade:(x,y,dep,sl,px,py)=>{
-    const l=clamp(.42+sl*1.05);
-    let c=l<.5?mixc(sh,mid,l*2):mixc(mid,li,(l-.5)*2);
-    const k0=1-.3*clamp(dep/L.fade);c=[c[0]*k0,c[1]*k0,c[2]*k0];
-    c=mixc(c,rim,Math.exp(-dep/2)*l*L.rimA);
-    c=mixc(c,mist,clamp((y-(L.base-L.mistH))/L.mistH)*L.mistA);
-    c=mixc(c,hz,L.hz);
-    const k=1+(hash(px,py)-.5)*L.grain+(vn(px/R*.9)-.5)*L.grain*.5;return [c[0]*k,c[1]*k,c[2]*k];
-  }});
-  if(L.trees){const g=t.g,tc=mixc(hex(C.forest900),hz,L.hz*1.1),tl=mixc(hex(L.mid),hz,L.hz);
-    for(let i=0;i<L.trees;i++){const x=-30+rnd()*420,r=L.tr*(.7+rnd()*.6);palm(g,x,ridge(x)+r*.4,r*3.4,rgba(tc,.92))}}
-  return t;
-}
 function palm(g,x,y,h,col,lean=(rnd()-.5)*.5){
   const tx=x+lean*h*.6,ty=y-h;
   g.strokeStyle=col;g.lineCap='round';g.lineWidth=Math.max(.5,h*.045);
@@ -273,23 +251,14 @@ function town(mood){
 }
 
 /* ---------- Build all artwork ---------- */
-const M1=mayon({cx:180,ay:196,by:476,hw:330,sh:'#2c4640',li:'#c49673',ash:'#d9cbb8',vs:'#174a37',vl:'#8f9a5a',haze:'#d6c49a',hz:.4,rim:'#ffd45c',rimA:.9});
 const M2=mayon({cx:150,ay:238,by:472,hw:250,sh:'#163029',li:'#5e5548',ash:'#77736a',vs:'#123d30',vl:'#4f6a4f',haze:'#5f6a58',hz:.35,rim:'#ffba00',rimA:.55});
-const HILLS=[
-  {seed:2,n:9,jit:16,h:[22,38],w:[24,32],base:512,y0:455,y1:560,sh:'#2f5546',mid:'#6d8f74',li:'#bfb478',rim:'#ffe3a0',mist:'#e0d4aa',haze:'#b9b08a',hz:.32,mistH:26,mistA:.5,fade:60,rimA:.5,grain:.05,trees:5,tdep:[0,0],tr:1.4},
-  {seed:3,n:7,jit:20,h:[44,66],w:[34,44],base:572,y0:480,y1:610,sh:'#1f5442',mid:'#6d9773',li:'#c2b85a',rim:'#ffe08a',mist:'#e2d6ac',haze:'#b8b48c',hz:.3,mistH:32,mistA:.7,fade:70,rimA:.7,grain:.07,trees:6,tdep:[0,0],tr:2},
-  {seed:4,n:5,jit:26,h:[70,98],w:[46,58],base:640,y0:510,y1:690,sh:'#174a37',mid:'#5d8a5c',li:'#c5b44a',rim:'#ffd45c',mist:'#d9cfa2',haze:'#a8ab84',hz:.15,mistH:36,mistA:.6,fade:80,rimA:.85,grain:.09,trees:5,tdep:[0,0],tr:2.8},
-  {seed:5,n:4,jit:30,h:[96,124],w:[60,74],base:712,y0:560,y1:760,sh:'#0f4232',mid:'#4f7d4c',li:'#c9b444',rim:'#ffd45c',mist:'#cfc596',haze:'#9da77c',hz:.05,mistH:40,mistA:.45,fade:90,rimA:1,grain:.11,trees:3,tdep:[0,0],tr:3.6},
-  {seed:6,n:0,jit:0,h:[0,0],w:[1,1],extra:[[70,226,112],[300,186,96],[440,236,110]],base:812,y0:570,y1:840,sh:'#0c3b2e',mid:'#3f7346',li:'#d6bf48',rim:'#ffe08a',mist:'#c9bd8a',haze:'#000000',hz:0,mistH:30,mistA:0,fade:120,rimA:1.2,grain:.16,trees:0}].map(hills);
 const TOWN=[town(0),town(1)];
 const grainC=mk(256,256);{const g=grainC.getContext('2d'),im=g.createImageData(256,256);for(let i=0;i<im.data.length;i+=4){const v=hash(i,3)*255;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255}g.putImageData(im,0,0)}
 const grainPat=ctx.createPattern(grainC,'repeat');
 const seal=new Image();let sealOk=false;seal.onload=()=>{sealOk=true;render(cur)};seal.src=SEAL_URI;
 
 /* Clouds, steam, particles: fixed seeds so the film scrubs */
-seed=31;const CLOUDS=Array.from({length:26},(_,i)=>({x:-40+rnd()*440,y:428+rnd()*44+(i%3)*4,rx:24+rnd()*36,ry:7+rnd()*8,sp:2+rnd()*4}));
-const CIRRUS=Array.from({length:7},()=>({x:rnd()*360,y:90+rnd()*150,w:60+rnd()*120}));
-const STARS=Array.from({length:40},()=>({x:rnd()*360,y:rnd()*300,r:.3+rnd()*.7,p:rnd()*6}));
+seed=31;const STARS=Array.from({length:40},()=>({x:rnd()*360,y:rnd()*300,r:.3+rnd()*.7,p:rnd()*6}));
 const EMBERS=Array.from({length:46},()=>({x:rnd()*360,y:200+rnd()*600,v:20+rnd()*50,r:.5+rnd()*1.4,p:rnd()*6}));
 
 /* ---------- Painting helpers ---------- */
@@ -302,42 +271,16 @@ function sky(stops){const g=ctx.createLinearGradient(0,0,0,DH);stops.forEach(([o
 function steam(t,cx,ay,scale,lit,shade,a){for(let i=0;i<16;i++){const p=((t/3600)+i/16)%1;
   puff(cx+4+p*90*scale+Math.sin(p*6+i)*5*scale,ay-4-p*120*scale+Math.sin(i*2.1)*4*scale,(5+p*26)*scale,lit,shade,Math.sin(Math.PI*p)**.8*.55*a)}}
 
-/* ---------- Scene 1: Mayon at daybreak ---------- */
-function scene1(t){
-  const ps=eo(P(t,...T.sun)),push=eio(P(t,0,2600));
-  base();
-  sky([[0,mixc(hex('#04150f'),hex('#0f4436'),ps)],[.3,mixc(hex('#114737'),hex('#4f7f6a'),ps)],[.5,mixc(hex('#5d6b4a'),hex('#c9b27a'),ps)],[.6,mixc(hex('#b46617'),hex('#ffd17a'),ps)],[.66,mixc(hex('#e89a3c'),hex('#fff0c6'),ps)]]);
-  const k=1+.08*push;cam(k,180,430,180,430-12*push);
-  STARS.forEach(s=>{const a=(1-P(t,0,1300))*(.5+.5*Math.sin(t/300+s.p));if(a>0){ctx.fillStyle=`rgba(238,245,239,${a*.8})`;ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,7);ctx.fill()}});
-  CIRRUS.forEach(c=>{const x=c.x+t*.004;ctx.save();ctx.translate(x,c.y);ctx.scale(1,.08);puff(0,0,c.w,'#ffe3a0','#c9a46a',.22*ps+.05);ctx.restore()});
-  const sx=262,sy=lerp(470,300,ps);
-  glow(sx,sy,260,C.gold,.35+.25*ps);glow(sx,sy,90,C.gold100,.5);
-  ctx.fillStyle=C.flare;ctx.beginPath();ctx.arc(sx,sy,15,0,7);ctx.fill();
-  blit(M1);
-  steam(t,180,198,1,'#fff3d6','#7f8a80',P(t,0,600));
-  glow(sx,sy,140,C.gold,.28*sm(.3,1,ps));glow(sx,sy,40,C.flare,.6*sm(.45,1,ps));
-  // light rays
-  ctx.save();ctx.globalCompositeOperation='lighter';for(let i=0;i<9;i++){const a=-2.2+i*.42+Math.sin(t/2000+i)*.04,l=420;
-    const g=ctx.createLinearGradient(sx,sy,sx+Math.cos(a)*l,sy+Math.sin(a)*l);g.addColorStop(0,`rgba(255,212,92,${.10*sm(.4,1,ps)})`);g.addColorStop(1,'rgba(255,212,92,0)');
-    ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx+Math.cos(a-.035)*l,sy+Math.sin(a-.035)*l);ctx.lineTo(sx+Math.cos(a+.035)*l,sy+Math.sin(a+.035)*l);ctx.fill()}ctx.restore();
-  CLOUDS.forEach(c=>{const x=c.x+t*c.sp*.004;ctx.save();ctx.translate(x,c.y);ctx.scale(1,c.ry/c.rx);puff(0,0,c.rx,'#fff0c6','#b9a582',.5,.2,-.6);ctx.restore()});
-  HILLS.forEach((L,i)=>{const par=(i+1)*14*push;ctx.save();ctx.translate(0,-par*.2+(1-eo(P(t,0,1600)))*(8+i*14));blit(L);ctx.restore();
-    if(i<4){[0,1,2].forEach(j=>{const x=((j*150+t*.008*(i+1))%520)-80,y=[520,575,640,705][i];ctx.save();ctx.translate(x,y);ctx.scale(1,.18);puff(0,0,90,'#fff3d6','#d9cfa2',.22*(1-P(t,600,2400)*.6),0,-.2);ctx.restore()})}});
-  // birds
-  ctx.strokeStyle='rgba(7,40,32,.8)';ctx.lineWidth=.9;ctx.lineCap='round';
-  for(let i=0;i<4;i++){const p=t/2400,x=40+p*190+i*13,y=250-p*30+i*7+(i%2)*4,f=Math.sin(t/110+i*1.7)*2.2;ctx.beginPath();ctx.moveTo(x-4,y-f);ctx.quadraticCurveTo(x-2,y-2,x,y);ctx.quadraticCurveTo(x+2,y-2,x+4,y-f);ctx.stroke()}
-  // lens ghosts
-  base();ctx.globalCompositeOperation='lighter';[[.35,10,'#ffd45c'],[.7,18,'#97bc9d'],[1.15,7,'#ffba00']].forEach(([f,r,c])=>{const gx=sx+(180-sx)*f*2,gy=sy+(420-sy)*f*2;const g=ctx.createRadialGradient(gx,gy,0,gx,gy,r);g.addColorStop(0,rgba(hex(c),.0));g.addColorStop(.8,rgba(hex(c),.08*sm(.5,1,ps)));g.addColorStop(1,rgba(hex(c),0));ctx.fillStyle=g;ctx.beginPath();ctx.arc(gx,gy,r,0,7);ctx.fill()});ctx.globalCompositeOperation='source-over';
-}
-
-/* ---------- Scene 2: the heritage town, golden hour to dusk ---------- */
-function windowLight(t,i,hero){return hero?eo(P(t,T.lights[0],T.lights[0]+500)):eo(P(t,T.lights[0]+120+i*140,T.lights[0]+620+i*140))}
+/* ---------- Scene 1: the heritage town, golden hour to dusk ---------- */
+function windowLight(t,i,hero){return hero?eo(P(t,T.lights[0],T.lights[0]+500)):eo(P(t,T.lights[0]+100+i*70,T.lights[0]+500+i*70))}
 function scene2(t){
   const dk=eio(P(t,...T.dusk)),settle=eo(P(t,...T.settle)),zp=eio(P(t,...T.zoom));
   base();
   sky([[0,mixc(hex('#0f4436'),hex('#03120d'),dk)],[.3,mixc(hex('#3f7a63'),hex('#0c3b2e'),dk)],[.47,mixc(hex('#e0a24a'),hex('#5a5a3a'),dk)],[.58,mixc(hex('#ffd17a'),hex('#b46617'),dk)],[.64,mixc(hex('#fff0c6'),hex('#d98a2e'),dk)]]);
-  const s0=lerp(1.1,1,settle),k=s0*Math.pow(18,zp),px=lerp(HCX,180,zp),py=lerp(HCY,380,zp);
-  const camAt=(par)=>{if(zp>0)cam(Math.pow(k,par),HCX,HCY,lerp(HCX,px,1),py);else cam(Math.pow(s0,par),180,470,180,470)};
+  // Houses as the hero: framed ~18% closer, settling in; the push into the window starts exactly from that framing.
+  const s0=lerp(1.3,1.18,settle);
+  const camAt=par=>{const sp=Math.pow(s0,par),kk=sp*Math.pow(Math.pow(18,par)/sp,zp),hx=180+sp*(HCX-225),hy=490+sp*(HCY-470);
+    cam(kk,HCX,HCY,lerp(hx,180,zp),lerp(hy,380,zp))};
   camAt(.35);
   STARS.forEach(s=>{const a=sm(.6,1,dk)*(.4+.4*Math.sin(t/280+s.p));if(a>0){ctx.fillStyle=`rgba(238,245,239,${a*.7})`;ctx.beginPath();ctx.arc(s.x,s.y*.8,s.r,0,7);ctx.fill()}});
   glow(320,450,220,C.gold,.35*(1-dk)+.12);glow(320,465,90,C.flare,.3*(1-dk));
@@ -359,26 +302,26 @@ function scene2(t){
       if(L>0){ctx.globalAlpha=L;ctx.fillStyle=capizGrad(x,y,pw,ph,sh);ctx.fillRect(x,y,pw,ph);ctx.globalAlpha=1}}
     ctx.fillStyle='#24140a';ctx.fillRect(W.x+w/2-.6,W.y,1.2,h)});
   // door glow and lamps
-  const dl=eo(P(t,3500,4100));glow(192,535,40,C.gold,.35*dl);
+  const dl=eo(P(t,...T.door));glow(192,535,40,C.gold,.35*dl);
   // street
   const rd=ctx.createLinearGradient(0,575,0,760);rd.addColorStop(0,rgba(mixc(hex('#4a4a3a'),hex('#122a22'),dk)));rd.addColorStop(1,rgba(mixc(hex('#24302a'),hex('#05150f'),dk)));ctx.fillStyle=rd;ctx.fillRect(-60,575,480,300);
   ctx.fillStyle=`rgba(255,240,198,${.18*(1-dk)+.05})`;for(let i=0;i<8;i++)ctx.fillRect(-20+i*60+((t*.0)%60),668,26,1.4);
   // reflections on the wet street
   ctx.globalCompositeOperation='lighter';
   WINDOWS.forEach((W,wi)=>{const L=windowLight(t,wi,W.hero),w=W.c*W.pw;if(L<=0||W.y>440)return;const g=ctx.createLinearGradient(0,578,0,700);g.addColorStop(0,`rgba(255,186,0,${.22*L})`);g.addColorStop(1,'rgba(255,186,0,0)');ctx.fillStyle=g;ctx.fillRect(W.x+2,578,w-4,122)});
-  [[40],[232]].forEach(([x])=>{const g=ctx.createLinearGradient(0,580,0,740);g.addColorStop(0,`rgba(255,212,92,${.4*eo(P(t,3300,3800))})`);g.addColorStop(1,'rgba(255,212,92,0)');ctx.fillStyle=g;ctx.fillRect(x-3,580,6,160)});
+  [[40],[232]].forEach(([x])=>{const g=ctx.createLinearGradient(0,580,0,740);g.addColorStop(0,`rgba(255,212,92,${.4*eo(P(t,...T.lamps))})`);g.addColorStop(1,'rgba(255,212,92,0)');ctx.fillStyle=g;ctx.fillRect(x-3,580,6,160)});
   {const g=ctx.createLinearGradient(0,578,0,660);g.addColorStop(0,`rgba(255,186,0,${.25*dl})`);g.addColorStop(1,'rgba(255,186,0,0)');ctx.fillStyle=g;ctx.fillRect(180,578,24,90)}
   ctx.globalCompositeOperation='source-over';
   // foreground: street lamps
   camAt(1.25);
-  [[40],[232]].forEach(([x])=>{const L=eo(P(t,3300,3800));ctx.fillStyle='#08150f';ctx.fillRect(x-1.4,600,2.8,90);ctx.fillRect(x-4,686,8,6);
+  [[40],[232]].forEach(([x])=>{const L=eo(P(t,...T.lamps));ctx.fillStyle='#08150f';ctx.fillRect(x-1.4,600,2.8,90);ctx.fillRect(x-4,686,8,6);
     ctx.fillStyle=rgba(mixc(hex('#6a6a55'),hex(C.gold100),L));ctx.beginPath();ctx.moveTo(x-6,600);ctx.lineTo(x+6,600);ctx.lineTo(x+4,586);ctx.lineTo(x-4,586);ctx.closePath();ctx.fill();
     ctx.fillStyle='#08150f';ctx.beginPath();ctx.moveTo(x-6,586);ctx.lineTo(x,579);ctx.lineTo(x+6,586);ctx.fill();ctx.fillRect(x-6,600,12,1.6);glow(x,593,60,C.gold,.55*L);glow(x,593,14,C.flare,.8*L)});
 }
 function capizGrad(x,y,w,h,sh){const g=ctx.createRadialGradient(x+w*.35,y+h*.3,0,x+w*.5,y+h*.5,Math.max(w,h)*.8);
   g.addColorStop(0,'#fff3d6');g.addColorStop(.55,sh>.06?'#ffd45c':'#ffc52e');g.addColorStop(1,'#d9902a');return g}
 
-/* ---------- Scene 3: panes into embers, then the app's own last frame ---------- */
+/* ---------- Scene 2: panes into embers, then the app's own last frame ---------- */
 const Z=18,TX=180-Z*HCX,TY=380-Z*HCY;
 seed=55;const TILES=[];for(let i=0;i<HC;i++)for(let j=0;j<HRW;j++){const x=TX+Z*(HX+i*PW+.45),y=TY+Z*(HY+j*PH+.45),w=Z*(PW-.9),h=Z*(PH-.9);
   TILES.push({x,y,w,h,cx:x+w/2,cy:y+h/2,sh:hash(i+9,j)*.12,d:Math.hypot(x+w/2-180,y+h/2-380)/560,dr:80+rnd()*160,dx:rnd()*80-40,sp:rnd()*2-1})}
@@ -390,13 +333,13 @@ function scene3(t){
   const tp=P(t,...T.tiles);
   if(t<T.tiles[1]+300){
     base();ctx.globalAlpha=1-eo(P(t,T.tiles[0]+60,T.tiles[0]+600));ctx.fillStyle='#24140a';ctx.fillRect(-400,-400,1160,1560);ctx.globalAlpha=1;
-    TILES.forEach(o=>{const st=T.tiles[0]+o.d*360,p=eio(P(t,st,st+620)),fa=1-P(t,st+420,st+900);if(fa<=0)return;
+    TILES.forEach(o=>{const st=T.tiles[0]+o.d*300,p=eio(P(t,st,st+540)),fa=1-P(t,st+360,st+780);if(fa<=0)return;
       base();ctx.translate(o.cx+o.dx*p,o.cy-o.dr*p);ctx.rotate((o.sp+.8)*p);const sc=lerp(1,.04,p);ctx.scale(sc,sc);ctx.translate(-o.cx,-o.cy);
       ctx.globalAlpha=fa;ctx.fillStyle=capizGrad(o.x,o.y,o.w,o.h,o.sh);ctx.fillRect(o.x,o.y,o.w,o.h);ctx.globalAlpha=1;
       if(p>.3){base();glow(o.cx+o.dx*p,o.cy-o.dr*p,10,C.gold,.5*fa*p)}});
   }
   // seal: ripple open, as the app
-  base();const cy=lerp(330,290,eio(P(t,6000,6550))),r=115*(.92+.08*eo(P(t,T.seal[0],T.seal[0]+800)));
+  base();const cy=lerp(330,290,eio(P(t,...T.lift))),r=115*(.92+.08*eo(P(t,T.seal[0],T.seal[0]+800)));
   const rr=eo(P(t,T.seal[0],T.seal[0]+600)),a=P(t,T.seal[0],T.seal[0]+80);
   if(a>0){
     ctx.save();ctx.beginPath();for(let i=0;i<=72;i++){const th=i/72*Math.PI*2,rad=r*1.02*rr*(1+.05*(1-rr)*Math.sin(th*7+t/110));ctx[i?'lineTo':'moveTo'](180+Math.cos(th)*rad,cy+Math.sin(th)*rad)}ctx.closePath();
@@ -404,9 +347,9 @@ function scene3(t){
     if(sealOk){ctx.drawImage(seal,180-r,cy-r,r*2,r*2)}else{
       ctx.fillStyle='#fff';ctx.fillRect(60,cy-r,240,r*2);ctx.strokeStyle='#0C3B2E';ctx.lineWidth=3;ctx.beginPath();ctx.arc(180,cy,r-8,0,7);ctx.stroke();ctx.lineWidth=1;ctx.beginPath();ctx.arc(180,cy,r-40,0,7);ctx.stroke();
       ctx.fillStyle='#0C3B2E';ctx.font='600 13px Inter,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('Municipal seal',180,cy);ctx.font='400 11px Inter,sans-serif';ctx.fillStyle='#64748B';ctx.fillText('(from the app\'s assets)',180,cy+16)}
-    const sw=P(t,6050,6600);if(sw>0&&sw<1){ctx.globalCompositeOperation='lighter';const bx=lerp(-1.4,1.4,eio(sw))*r;const g=ctx.createLinearGradient(180+bx-40,cy-20,180+bx+40,cy+20);g.addColorStop(0,'rgba(238,245,239,0)');g.addColorStop(.5,'rgba(238,245,239,.5)');g.addColorStop(1,'rgba(238,245,239,0)');ctx.fillStyle=g;ctx.fillRect(60,cy-r,240,r*2);ctx.globalCompositeOperation='source-over'}
+    const sw=P(t,...T.sweep);if(sw>0&&sw<1){ctx.globalCompositeOperation='lighter';const bx=lerp(-1.4,1.4,eio(sw))*r;const g=ctx.createLinearGradient(180+bx-40,cy-20,180+bx+40,cy+20);g.addColorStop(0,'rgba(238,245,239,0)');g.addColorStop(.5,'rgba(238,245,239,.5)');g.addColorStop(1,'rgba(238,245,239,0)');ctx.fillStyle=g;ctx.fillRect(60,cy-r,240,r*2);ctx.globalCompositeOperation='source-over'}
     ctx.restore();
-    [[T.seal[0],C.mint,.5,0],[T.seal[0]+160,C.sage,.5,0],[6050,C.mint,.3,1]].forEach(([s,c,al,late])=>{const p=P(t,s,s+1000);if(p<=0||p>=1)return;
+    [[T.seal[0],C.mint,.5,0],[T.seal[0]+160,C.sage,.5,0],[T.sweep[0],C.mint,.3,1]].forEach(([s,c,al,late])=>{const p=P(t,s,s+1000);if(p<=0||p>=1)return;
       ctx.strokeStyle=rgba(hex(c),(1-p)*al);ctx.lineWidth=6*(1-p)+.5;ctx.beginPath();ctx.arc(180,cy,r*(late?1:rr)+70*eo(p),0,7);ctx.stroke()});
   }
   // gold flare, name and tagline, as the app
@@ -427,29 +370,12 @@ function scene3(t){
   try{ctx.letterSpacing='0px'}catch(e){}ctx.shadowColor='transparent';
 }
 
-/* ---------- Leaf passing the lens ---------- */
-const LEAF=new Path2D('M0 -60 C30 -112 116 -104 124 -20 C132 62 52 124 0 172 C-52 124 -132 62 -124 -20 C-116 -104 -30 -112 0 -60 Z');
-seed=63;const VEINS=[];for(let s of[-1,1])for(let i=0;i<7;i++){const y0=-34+i*26,ang=-.55-i*.12;VEINS.push({s,y0,len:118-Math.abs(i-2)*12,ang,sec:Array.from({length:6},()=>rnd())})}
-function leaf(t,x,y,r,s,dark){base();ctx.translate(x,y);ctx.rotate(r);ctx.scale(s,s);
-  const g=ctx.createRadialGradient(-10,20,10,0,30,190);
-  if(dark){g.addColorStop(0,'#2f6a3e');g.addColorStop(1,'#0c3b2e')}else{g.addColorStop(0,'#a9c95e');g.addColorStop(.3,'#5f9a48');g.addColorStop(.7,'#1f644d');g.addColorStop(1,'#0c3b2e')}
-  ctx.fillStyle=g;ctx.fill(LEAF);
-  ctx.strokeStyle=dark?'rgba(151,188,157,.25)':'rgba(220,240,180,.45)';ctx.lineCap='round';
-  ctx.lineWidth=3.2;ctx.beginPath();ctx.moveTo(0,-50);ctx.quadraticCurveTo(3,60,0,168);ctx.stroke();
-  VEINS.forEach(v=>{const ex=v.s*Math.cos(v.ang+.0)*v.len*-1,ey=v.y0+Math.sin(v.ang)*v.len*.8;ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(0,v.y0);ctx.quadraticCurveTo(ex*.5,v.y0-6,ex,ey);ctx.stroke();
-    ctx.lineWidth=.45;v.sec.forEach((q,i)=>{const u=.2+i*.13,bx=ex*.5*u*2*(1-u)+ex*u*u,by=v.y0*(1-u)**2+(v.y0-6)*2*u*(1-u)+ey*u*u;ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx+v.s*6*q,by+14+q*6);ctx.stroke()})});
-  ctx.strokeStyle='rgba(7,40,32,.6)';ctx.lineWidth=1.2;ctx.stroke(LEAF);
-  if(!dark){ctx.globalCompositeOperation='lighter';const h=ctx.createLinearGradient(-120,-80,120,120);h.addColorStop(0,'rgba(255,240,198,0)');h.addColorStop(.45,'rgba(255,240,198,.18)');h.addColorStop(.55,'rgba(255,240,198,0)');ctx.fillStyle=h;ctx.fill(LEAF);ctx.globalCompositeOperation='source-over'}}
-
 /* ---------- Frame ---------- */
 const brand={};
 function render(t){
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
-  if(t<T.swap)scene1(t);else if(t<T.tiles[0])scene2(t);else scene3(t);
-  const lp=P(t,...T.leaf);
-  if(lp>0&&lp<1){const a=eio(clamp(lp/.46)),b=ei(P(lp,.5,1));
-    const x=lp<.5?lerp(540,180,a):lerp(180,-1500,b),y=lp<.5?lerp(1020,400,a):lerp(400,-1700,b),s=lp<.5?lerp(.4,10,a):10,r=(lp<.5?lerp(-50,-8,a):lerp(-8,22,b))*Math.PI/180;
-    leaf(t,x+120-70*a,y+180,r+.45,s*.72,true);leaf(t,x,y,r,s,false)}
+  if(t<T.tiles[0])scene2(t);else scene3(t);
+  if(t<T.open[1]){base();ctx.globalAlpha=1-eo(P(t,...T.open));ctx.fillStyle=C.forest900;ctx.fillRect(-400,-400,1160,1560);ctx.globalAlpha=1}
   // film grain and vignette (lighter on the brand frame)
   ctx.setTransform(1,0,0,1,0,0);const fr=Math.floor(t/42);
   ctx.globalCompositeOperation='overlay';ctx.globalAlpha=t<T.tiles[0]?.10:.05;ctx.translate(-(fr*97%256),-(fr*57%256));ctx.fillStyle=grainPat;ctx.fillRect(0,0,cv.width+256,cv.height+256);
