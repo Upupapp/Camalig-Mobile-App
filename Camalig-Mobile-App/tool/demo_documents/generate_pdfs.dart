@@ -3,7 +3,8 @@
 //   dart run tool/demo_documents/generate_pdfs.dart
 //
 // SYNTHETIC. Every paper is made out to the demo resident (lib/demo/
-// demo_identity.dart) and stamped "SAMPLE · DEMO ONLY" across the page; the
+// demo_identity.dart), with no stamp across it (owner, 2026-12-02: no dev
+// notes in the demo); the
 // names of officials are roles, not people. Never replace these with scans
 // of real documents: this repository is public.
 import 'dart:io';
@@ -11,8 +12,8 @@ import 'dart:io';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
-const _navy = PdfColor.fromInt(0xFF09295F);
-const _gold = PdfColor.fromInt(0xFFD9A13D);
+const _navy = PdfColor.fromInt(0xFF0C3B2E); // Deep Forest
+const _gold = PdfColor.fromInt(0xFFB46617); // Copper
 const _ink = PdfColor.fromInt(0xFF334155);
 
 class _Paper {
@@ -58,7 +59,7 @@ final _papers = [
   _Paper('certificate-of-enrollment.pdf', 'Camalig National High School', 'CERTIFICATE OF ENROLLMENT', [
     'This is to certify that JOSE DELA CRUZ, son of $_resident, is officially enrolled in Grade 9 for the current '
         'school year.',
-  ], fields: [('LRN', '1234-5678-9012 (sample)'), ('Grade level', '9')]),
+  ], fields: [('LRN', '1234-5678-9012'), ('Grade level', '9')]),
   _Paper('tax-declaration.pdf', 'Office of the Municipal Assessor, Municipality of Camalig', 'TAX DECLARATION OF REAL PROPERTY', [
     'Declared owner: as shown in the assessment roll. Location: $_address. Kind: residential lot.',
   ], fields: [('ARP No.', '2026-0013-00451'), ('Assessed value', 'PHP 48,000.00')]),
@@ -68,7 +69,7 @@ final _papers = [
   ], fields: [('Stall No.', '14'), ('Term', 'One (1) year')]),
   _Paper('record-details.pdf', 'Office of the Municipal Civil Registrar, Municipality of Camalig', 'DETAILS OF THE RECORD REQUESTED', [
     'Requested by $_resident. The details below identify the civil registry record to be searched and copied.',
-  ], fields: [('Kind of record', 'Certificate of Live Birth'), ('Registry No.', '2018-0821 (sample)')]),
+  ], fields: [('Kind of record', 'Certificate of Live Birth'), ('Registry No.', '2018-0821')]),
   _Paper('income-declaration.pdf', 'Municipal Social Welfare and Development Office', 'DECLARATION OF INCOME', [
     'I, $_resident, declare that my family\'s monthly income from farming and our market stall is about PHP 9,000.00, and that I have '
         'no other regular source of income.',
@@ -76,7 +77,7 @@ final _papers = [
   _Paper('civil-registry-copy.pdf', 'Office of the Municipal Civil Registrar, Municipality of Camalig', 'CERTIFIED TRUE COPY', [
     'This is a certified true copy of a record kept in the civil registry of the Municipality of Camalig, issued upon the '
         'request of $_resident.',
-  ], fields: [('O.R. No.', '4471203 (sample)')]),
+  ], fields: [('O.R. No.', '4471203')]),
   _Paper('issued-document.pdf', 'Municipal Government of Camalig', 'CERTIFICATE', [
     'This certificate is issued to $_resident, of $_address, upon request, for whatever legal purpose it may serve.',
   ], fields: [('Verify at', 'camaligalbay.gov.ph/verify')]),
@@ -84,15 +85,6 @@ final _papers = [
 
 pw.Widget _page(_Paper p) => pw.Stack(
   children: [
-    pw.Center(
-      child: pw.Transform.rotate(
-        angle: 0.6,
-        child: pw.Text(
-          'SAMPLE - DEMO ONLY',
-          style: pw.TextStyle(fontSize: 54, color: PdfColor.fromInt(0x22D93636), fontWeight: pw.FontWeight.bold),
-        ),
-      ),
-    ),
     pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
@@ -140,11 +132,6 @@ pw.Widget _page(_Paper p) => pw.Stack(
               pw.Text('Authorized signatory', style: const pw.TextStyle(fontSize: 10, color: _ink)),
             ],
           ),
-        ),
-        pw.SizedBox(height: 24),
-        pw.Text(
-          'Sample document for the Camalig Mobile demo. Not a valid government document.',
-          style: const pw.TextStyle(fontSize: 8, color: _ink),
         ),
       ],
     ),

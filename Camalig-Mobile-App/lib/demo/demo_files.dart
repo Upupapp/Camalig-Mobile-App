@@ -4,8 +4,9 @@
 /// The demo has no file store, so each document links to a sample bundled
 /// in assets/demo_files/ (made by tool/demo_documents/): a PDF for a paper,
 /// a picture for an ID, bill or receipt, chosen by what the document is.
-/// Every one is SYNTHETIC, made out to the demo resident and stamped
-/// "SAMPLE - DEMO ONLY". The link is an `asset:` URL, which the app's
+/// Every one is SYNTHETIC, made out to the demo resident, with zeros for
+/// its numbers; since 2026-12-02 none is stamped (owner: no dev notes in the
+/// demo). The link is an `asset:` URL, which the app's
 /// viewers read from the app (utils/app_image.dart, PdfViewerScreen.fetch).
 library;
 

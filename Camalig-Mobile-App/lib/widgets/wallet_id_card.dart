@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../demo/demo_mode.dart';
 import '../services/id_portrait.dart';
 import '../services/wallet_service.dart';
 import '../theme/app_colors.dart';
@@ -242,7 +243,10 @@ class WalletIdCard extends StatelessWidget {
                             ? _BackBody(document: d, design: design)
                             : _FrontBody(document: d, design: design, photo: photo),
                       ),
-                      _Footer(design: design),
+                      // A real resident's card always says it is a wallet
+                      // copy; the demo's invented one does not (owner,
+                      // 2026-12-02: no dev notes in the demo).
+                      if (!DemoMode.active.value) _Footer(design: design),
                     ],
                   ),
                 ),

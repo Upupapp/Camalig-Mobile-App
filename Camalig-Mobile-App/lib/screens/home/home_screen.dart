@@ -440,9 +440,8 @@ List<Announcement> _latestUpdates(BuildContext context) {
   }
 }
 
-/// The hero (2026-12-02 redesign, approved on the design canvas): a Camalig
-/// landscape after the welcome photos - Mayon at dusk, a tree line, palms and
-/// rice fields - under the masthead, the day, the greeting and the barangay on
+/// The hero (2026-12-02 redesign, approved on the design canvas): a quiet
+/// deep-green ground with soft waves (owner, 2026-12-02) under the masthead, the day, the greeting and the barangay on
 /// the left and the resident's photo in a gold ring on the right. The
 /// shortcuts strip rides over its lower edge.
 class _Hero extends StatelessWidget {
@@ -823,12 +822,12 @@ class _RingPainter extends CustomPainter {
   bool shouldRepaint(_RingPainter old) => old.sweep != sweep;
 }
 
-/// The hero's ground (2026-12-02 redesign), after the welcome photos: a deep
-/// forest sky warming toward the bottom, a golden glow behind the photo,
-/// Mayon faint in the distance with haze at its foot, far hills, two rows of
-/// tree canopy with sunlit tops, a palm at each edge, and rice-field terraces
-/// running into the page under a gold hairline. Drawn on a 390 x 420 design
-/// anchored to the bottom edge, so a taller hero only shows more sky.
+/// The hero's ground (owner, 2026-12-02: "make the green background
+/// quieter ... instead of icons, just some waves or gradient colors"): a deep
+/// forest gradient, a faint warm glow behind the photo, and three soft waves
+/// in neighbouring greens, low in contrast so the greeting stays the
+/// subject. It meets the page under a gold hairline. Drawn on a 390 x 420
+/// design anchored to the bottom edge, so a taller hero only shows more sky.
 class _HeroLandscapePainter extends CustomPainter {
   const _HeroLandscapePainter();
 
@@ -838,159 +837,53 @@ class _HeroLandscapePainter extends CustomPainter {
     final s = w / 390;
     Offset p(double x, double y) => Offset(x * s, h - (420 - y) * s);
 
-    // Sky.
+    // The ground: Deep Forest, a shade lighter towards the foot.
     canvas.drawRect(
       Offset.zero & size,
       Paint()
         ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [AppColors.navy950, AppColors.navy900, AppColors.navy700],
-          stops: [0, 0.5, 1],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppColors.navy950, AppColors.navy900, AppColors.navy800],
+          stops: [0, 0.55, 1],
         ).createShader(Offset.zero & size),
     );
-    // Golden glow behind the photo.
-    final sun = p(300, 215);
+    // A faint warm glow behind the photo.
+    final glow = p(310, 190);
     canvas.drawCircle(
-      sun,
-      150 * s,
+      glow,
+      170 * s,
       Paint()
-        ..shader = RadialGradient(colors: [AppColors.gold400.withValues(alpha: 0.26), AppColors.gold400.withValues(alpha: 0)])
-            .createShader(Rect.fromCircle(center: sun, radius: 150 * s)),
+        ..shader = RadialGradient(colors: [AppColors.gold400.withValues(alpha: 0.12), AppColors.gold400.withValues(alpha: 0)])
+            .createShader(Rect.fromCircle(center: glow, radius: 170 * s)),
     );
 
-    // Mayon, faint behind the photo.
-    final mayon = Path()
-      ..moveTo(p(30, 330).dx, p(30, 330).dy)
-      ..cubicTo(p(130, 302).dx, p(130, 302).dy, p(214, 226).dx, p(214, 226).dy, p(262, 182).dx, p(262, 182).dy)
-      ..quadraticBezierTo(p(276, 170).dx, p(276, 170).dy, p(290, 182).dx, p(290, 182).dy)
-      ..cubicTo(p(338, 226).dx, p(338, 226).dy, p(422, 302).dx, p(422, 302).dy, p(520, 330).dx, p(520, 330).dy)
-      ..close();
-    final mayonBounds = mayon.getBounds();
-    canvas.drawPath(
-      mayon,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [AppColors.brand700.withValues(alpha: 0.75), AppColors.navy800.withValues(alpha: 0.75)],
-        ).createShader(mayonBounds),
-    );
-    canvas.drawPath(
-      Path()
-        ..moveTo(p(262, 182).dx, p(262, 182).dy)
-        ..quadraticBezierTo(p(276, 170).dx, p(276, 170).dy, p(290, 182).dx, p(290, 182).dy)
-        ..lineTo(p(284, 190).dx, p(284, 190).dy)
-        ..lineTo(p(276, 184).dx, p(276, 184).dy)
-        ..lineTo(p(268, 191).dx, p(268, 191).dy)
-        ..close(),
-      Paint()..color = AppColors.brand200.withValues(alpha: 0.35),
-    );
-    // Haze at the foot of the mountain.
-    final haze = Rect.fromPoints(p(0, 240), p(390, 340));
-    canvas.drawRect(
-      haze,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [AppColors.brand300.withValues(alpha: 0), AppColors.brand300.withValues(alpha: 0.22)],
-        ).createShader(haze),
-    );
-
-    // Far hills.
-    canvas.drawPath(
-      Path()
-        ..moveTo(p(0, 300).dx, p(0, 300).dy)
-        ..cubicTo(p(60, 282).dx, p(60, 282).dy, p(120, 294).dx, p(120, 294).dy, p(180, 286).dx, p(180, 286).dy)
-        ..cubicTo(p(250, 276).dx, p(250, 276).dy, p(320, 292).dx, p(320, 292).dy, p(390, 280).dx, p(390, 280).dy)
+    // Three soft waves, back to front, each a step lighter and fainter.
+    void wave(double y, double rise, double fall, Color color) {
+      final path = Path()
+        ..moveTo(p(0, y).dx, p(0, y).dy)
+        ..cubicTo(p(110, y - rise).dx, p(110, y - rise).dy, p(250, y + fall).dx, p(250, y + fall).dy, p(390, y - rise * 0.6).dx, p(390, y - rise * 0.6).dy)
         ..lineTo(w, h)
         ..lineTo(0, h)
-        ..close(),
-      Paint()..color = AppColors.navy700,
-    );
-
-    void trees(List<(double, double, double)> crowns, Color color) {
-      final paint = Paint()..color = color;
-      for (final (x, y, r) in crowns) {
-        canvas.drawCircle(p(x, y), r * s, paint);
-      }
+        ..close();
+      canvas.drawPath(path, Paint()..color = color);
     }
 
-    // Back canopy, front canopy, sunlit tops.
-    trees(const [
-      (8, 304, 22), (44, 298, 20), (80, 306, 24), (120, 300, 19), (156, 308, 23), (198, 302, 20),
-      (236, 308, 22), (276, 300, 19), (314, 306, 23), (352, 300, 20), (388, 306, 22),
-    ], AppColors.navy600);
-    trees(const [
-      (24, 326, 20), (62, 330, 17), (100, 324, 21), (140, 332, 16), (250, 330, 18), (290, 324, 21),
-      (330, 332, 17), (368, 326, 20),
-    ], AppColors.brand700);
-    trees(const [(18, 318, 8), (94, 316, 9), (284, 316, 9), (362, 318, 8), (150, 298, 7), (308, 298, 7)],
-        AppColors.brand500.withValues(alpha: 0.55));
+    wave(250, 26, 18, AppColors.navy800.withValues(alpha: 0.55));
+    wave(292, 18, 22, AppColors.navy700.withValues(alpha: 0.45));
+    wave(326, 14, 16, AppColors.brand700.withValues(alpha: 0.35));
 
-    // Palms.
-    final trunk = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..color = AppColors.navy950.withValues(alpha: 0.85);
-    void palm(List<Offset> stem, Offset crown, List<List<Offset>> fronds, double width) {
-      canvas.drawPath(
-        Path()
-          ..moveTo(stem[0].dx, stem[0].dy)
-          ..cubicTo(stem[1].dx, stem[1].dy, stem[2].dx, stem[2].dy, crown.dx, crown.dy),
-        trunk..strokeWidth = width * s,
-      );
-      for (final f in fronds) {
-        canvas.drawPath(
-          Path()
-            ..moveTo(crown.dx, crown.dy)
-            ..cubicTo(f[0].dx, f[0].dy, f[1].dx, f[1].dy, f[2].dx, f[2].dy),
-          trunk..strokeWidth = (width - 0.6) * s,
-        );
-      }
-    }
-
-    palm([p(30, 344), p(32, 316), p(36, 292)], p(44, 272), [
-      [p(34, 266), p(24, 268), p(16, 276)],
-      [p(40, 262), p(32, 258), p(24, 258)],
-      [p(50, 262), p(58, 260), p(68, 262)],
-      [p(54, 268), p(62, 272), p(68, 280)],
-      [p(44, 262), p(48, 254), p(54, 250)],
-    ], 3);
-    palm([p(356, 342), p(356, 322), p(360, 304)], p(366, 290), [
-      [p(358, 284), p(350, 286), p(344, 292)],
-      [p(364, 282), p(358, 278), p(352, 278)],
-      [p(372, 282), p(380, 280), p(388, 282)],
-      [p(374, 288), p(380, 292), p(384, 298)],
-    ], 2.6);
-
-    // Rice fields and their terraces.
-    final rice = Path()
-      ..moveTo(p(0, 338).dx, p(0, 338).dy)
-      ..cubicTo(p(100, 326).dx, p(100, 326).dy, p(260, 348).dx, p(260, 348).dy, p(390, 332).dx, p(390, 332).dy)
-      ..lineTo(w, h)
-      ..lineTo(0, h)
-      ..close();
-    canvas.drawPath(
-      rice,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [AppColors.brand500, AppColors.brand400],
-        ).createShader(rice.getBounds()),
-    );
-    final terrace = Paint()
+    // A fine line along each crest, barely there.
+    final crest = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1
-      ..color = AppColors.brand200.withValues(alpha: 0.3);
-    for (final (a, b, c) in const [(350.0, 340.0, 346.0), (362.0, 352.0, 358.0), (374.0, 366.0, 370.0)]) {
+      ..color = AppColors.brand200.withValues(alpha: 0.10);
+    for (final (y, rise, fall) in const [(250.0, 26.0, 18.0), (292.0, 18.0, 22.0)]) {
       canvas.drawPath(
         Path()
-          ..moveTo(p(0, a).dx, p(0, a).dy)
-          ..cubicTo(p(120, b).dx, p(120, b).dy, p(250, a + 10).dx, p(250, a + 10).dy, p(390, c).dx, p(390, c).dy),
-        terrace,
+          ..moveTo(p(0, y).dx, p(0, y).dy)
+          ..cubicTo(p(110, y - rise).dx, p(110, y - rise).dy, p(250, y + fall).dx, p(250, y + fall).dy, p(390, y - rise * 0.6).dx, p(390, y - rise * 0.6).dy),
+        crest,
       );
     }
 
