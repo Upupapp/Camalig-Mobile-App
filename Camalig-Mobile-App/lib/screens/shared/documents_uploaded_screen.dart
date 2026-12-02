@@ -16,11 +16,9 @@ import '../../theme/app_spacing.dart';
 import '../../utils/app_image.dart';
 import '../../utils/cross_platform_image.dart';
 import '../../utils/protected_action.dart';
-import '../../widgets/app_button.dart';
-import '../../widgets/app_card.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/camalig_art.dart';
-import '../../widgets/segmented_tabs.dart';
+import '../../widgets/subpage_chrome.dart';
 import '../../theme/app_typography.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../services/api_client.dart';
@@ -215,21 +213,21 @@ class _DocumentsUploadedScreenState extends State<DocumentsUploadedScreen> {
     final loading = isEmpty && _tab != 3 && uploads == null && !_uploadsFailed;
 
     return Scaffold(
-      appBar: AppBar(title: Text(tr('Documents Uploaded'))),
+      backgroundColor: AppColors.background,
+      appBar: CamaligAppBar(
+        title: tr('Documents Uploaded'),
+        subtitle: _tab == 3
+            ? 'Your Papeles: documents kept on your account, ready to attach to any request.'
+            : 'Documents you’ve uploaded through Dokyu and Tulong requests.',
+      ),
       body: SafeArea(
+        top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, 0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                _tab == 3
-                    ? 'Your Papeles: documents kept on your account, ready to attach to any request.'
-                    : 'Documents you’ve uploaded through Dokyu and Tulong requests.',
-                style: const TextStyle(fontSize: AppTextSize.helper, color: AppColors.textMuted, height: 1.4),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              SegmentedTabs(
+              _UnderlineTabs(
                 labels: [tr('All'), 'Dokyu', 'Tulong', 'Papeles'],
                 selectedIndex: _tab,
                 onChanged: (i) => setState(() => _tab = i),
@@ -238,6 +236,7 @@ class _DocumentsUploadedScreenState extends State<DocumentsUploadedScreen> {
                 const SizedBox(height: AppSpacing.md),
                 Wrap(
                   spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
                   children: [
                     for (final (label, type) in [
                       ('All types', null),
@@ -247,19 +246,21 @@ class _DocumentsUploadedScreenState extends State<DocumentsUploadedScreen> {
                       ChoiceChip(
                         label: Text(label),
                         selected: _type == type,
+                        showCheckmark: false,
+                        shape: const StadiumBorder(),
+                        backgroundColor: AppColors.surface,
+                        selectedColor: AppColors.navy900,
+                        side: BorderSide(color: _type == type ? AppColors.navy900 : AppColors.slate200),
+                        labelStyle: AppTypography.labelText.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: _type == type ? AppColors.surface : AppColors.slate700,
+                        ),
                         onSelected: (_) => setState(() => _type = type),
                       ),
                   ],
                 ),
-                const SizedBox(height: AppSpacing.sm),
-                AppButton(
-                  label: 'Add a document',
-                  icon: Icons.add_rounded,
-                  variant: AppButtonVariant.secondary,
-                  fullWidth: true,
-                  loading: _adding,
-                  onPressed: _adding ? null : _add,
-                ),
+                const SizedBox(height: AppSpacing.md),
+                _AddDocumentButton(loading: _adding, onPressed: _adding ? null : _add),
               ] else if (serverRows == null && _uploadsFailed) ...[
                 const SizedBox(height: AppSpacing.md),
                 const Text(
@@ -298,18 +299,17 @@ class _DocumentsUploadedScreenState extends State<DocumentsUploadedScreen> {
                                   ),
                           ],
                         )
-                      : serverRows != null
-                      ? ListView.builder(
+                      // Every row in one white card, hairlines between them.
+                      : ListView(
                           physics: const AlwaysScrollableScrollPhysics(),
                           padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
-                          itemCount: serverRows.length,
-                          itemBuilder: (context, i) => _UploadCard(document: serverRows[i], current: _current),
-                        )
-                      : ListView.builder(
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
-                          itemCount: filtered.length,
-                          itemBuilder: (context, i) => _DocumentCard(key: ValueKey(filtered[i].id), document: filtered[i]),
+                          children: [
+                            MenuGroupCard(
+                              children: serverRows != null
+                                  ? [for (final d in serverRows) _UploadCard(document: d, current: _current)]
+                                  : [for (final d in filtered) _DocumentCard(key: ValueKey(d.id), document: d)],
+                            ),
+                          ],
                         ),
                 ),
               ),
@@ -333,18 +333,179 @@ class _DocumentsUploadedScreenState extends State<DocumentsUploadedScreen> {
     ),
   };
 
-Widget _tag(String label, Color color) {
+/// A small pill: Dokyu in sage, Tulong in gold, anything else in slate.
+Widget _tag(String label, {Color background = AppColors.slate100, Color foreground = AppColors.slate700}) {
   return Container(
-    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs, vertical: AppSpacing.xs),
-    decoration: BoxDecoration(
-      color: color.withValues(alpha: 0.1),
-      borderRadius: BorderRadius.circular(AppRadius.full),
-    ),
-    child: Text(
-      label,
-      style: TextStyle(fontSize: AppTextSize.fine, fontWeight: FontWeight.w700, color: color),
-    ),
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 2),
+    decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(AppRadius.full)),
+    child: Text(label, style: AppTypography.fine.copyWith(fontWeight: FontWeight.w700, color: foreground)),
   );
+}
+
+/// The module's own pill colours.
+Widget _moduleTag(String label, {required bool dokyu}) => dokyu
+    ? _tag(label, background: AppColors.brand50, foreground: AppColors.brand700)
+    : _tag(label, background: AppColors.gold50, foreground: AppColors.gold700);
+
+/// The file's kind as a small page: its icon over its short label (PDF, IMG).
+class _FileThumb extends StatelessWidget {
+  const _FileThumb({required this.category, this.child});
+
+  final AttachmentCategory category;
+
+  /// A picture's own thumbnail in place of the icon, where there is one.
+  final Widget? child;
+
+  static const double width = 44;
+  static const double height = 52;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = _styleFor(category);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        width: width,
+        height: height,
+        alignment: Alignment.center,
+        color: s.bg,
+        child: child ??
+            ExcludeSemantics(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(s.icon, size: 18, color: s.fg),
+                  const SizedBox(height: 2),
+                  Text(category.shortLabel, style: AppTypography.fine.copyWith(fontWeight: FontWeight.w700, color: s.fg)),
+                ],
+              ),
+            ),
+      ),
+    );
+  }
+}
+
+/// Text tabs underlined in gold (the redesign's tab style).
+class _UnderlineTabs extends StatelessWidget {
+  const _UnderlineTabs({required this.labels, required this.selectedIndex, required this.onChanged});
+
+  final List<String> labels;
+  final int selectedIndex;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.slate200))),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (var i = 0; i < labels.length; i++) ...[
+              if (i > 0) const SizedBox(width: AppSpacing.xl),
+              Semantics(
+                selected: i == selectedIndex,
+                child: InkWell(
+                  onTap: () => onChanged(i),
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: AppSizes.minTouchTarget),
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      border: Border(
+                        bottom: BorderSide(color: i == selectedIndex ? AppColors.gold500 : AppColors.clear, width: 3),
+                      ),
+                    ),
+                    child: Text(
+                      labels[i],
+                      style: AppTypography.bodyText.copyWith(
+                        fontWeight: i == selectedIndex ? FontWeight.w700 : FontWeight.w600,
+                        color: i == selectedIndex ? AppColors.navy900 : AppColors.textMuted,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "Add a document": a dashed sage button.
+class _AddDocumentButton extends StatelessWidget {
+  const _AddDocumentButton({required this.loading, required this.onPressed});
+
+  final bool loading;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      enabled: onPressed != null,
+      child: Material(
+        color: AppColors.brand50,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          onTap: onPressed,
+          child: CustomPaint(
+            painter: const _DashedBorderPainter(color: AppColors.brand300, radius: AppRadius.lg),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: AppSizes.buttonHeightLg),
+              child: Center(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (loading)
+                      const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.brand700),
+                      )
+                    else
+                      const Icon(Icons.add_rounded, size: 20, color: AppColors.brand700),
+                    const SizedBox(width: AppSpacing.sm),
+                    Text(
+                      'Add a document',
+                      style: AppTypography.bodyText.copyWith(fontWeight: FontWeight.w700, color: AppColors.brand700),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DashedBorderPainter extends CustomPainter {
+  const _DashedBorderPainter({required this.color, required this.radius});
+
+  final Color color;
+  final double radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+    final path = Path()..addRRect(RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius)).deflate(1));
+    for (final metric in path.computeMetrics()) {
+      for (var d = 0.0; d < metric.length; d += 10) {
+        canvas.drawPath(metric.extractPath(d, d + 6), paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedBorderPainter old) => old.color != color || old.radius != radius;
 }
 
 /// Whether a file of [category] opens inside the app rather than in another.
@@ -401,22 +562,14 @@ class _UploadCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final category = AttachmentCategoryX.fromExtension(document.extension);
-    final s = _styleFor(category);
     final when = document.uploadedAt;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.md),
-      child: AppCard(
-        onTap: () => _open(context),
+    return InkWell(
+      onTap: () => _open(context),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 44,
-              height: 44,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(color: s.bg, borderRadius: BorderRadius.circular(AppRadius.sm)),
-              child: Icon(s.icon, size: 20, color: s.fg),
-            ),
+            _FileThumb(category: category),
             const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(
@@ -424,34 +577,30 @@ class _UploadCard extends StatelessWidget {
                 children: [
                   Text(
                     document.requirement,
-                    style: const TextStyle(
-                      fontSize: AppTextSize.body,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
-                    ),
+                    style: AppTypography.bodyText.copyWith(fontWeight: FontWeight.w700, color: AppColors.textPrimary),
                   ),
-                  const SizedBox(height: AppSpacing.xs),
+                  const SizedBox(height: 2),
                   Text(
                     document.fileName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: AppTextSize.label, color: AppColors.textMuted),
+                    style: AppTypography.labelText.copyWith(fontWeight: FontWeight.w400, color: AppColors.textMuted),
                   ),
-                  const SizedBox(height: AppSpacing.xs),
+                  const SizedBox(height: 6),
                   Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
+                    spacing: AppSpacing.xs,
+                    runSpacing: AppSpacing.xs,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      _tag(document.isDokyu ? 'Dokyu' : 'Tulong', document.isDokyu ? AppColors.brand600 : AppColors.tulong),
-                      if (document.service != null) _tag(document.service!, AppColors.slate600),
-                      _tag(document.ref, AppColors.slate600),
-                      if (!document.current) _tag(tr('Replaced'), AppColors.slate500),
+                      _moduleTag(document.isDokyu ? 'Dokyu' : 'Tulong', dokyu: document.isDokyu),
+                      if (document.service != null) _tag(document.service!),
+                      _tag(document.ref),
+                      if (!document.current) _tag(tr('Replaced'), foreground: AppColors.slate600),
                       Text(
                         when == null
                             ? category.shortLabel
                             : '${category.shortLabel} · ${DateFormat('MMM d, y').format(when)}',
-                        style: const TextStyle(fontSize: AppTextSize.fine, color: AppColors.textMuted),
+                        style: AppTypography.fine.copyWith(color: AppColors.textMuted),
                       ),
                     ],
                   ),
@@ -640,6 +789,7 @@ class _DocumentCardState extends State<_DocumentCard> {
   @override
   Widget build(BuildContext context) {
     final s = _styleFor(document.attachment.category);
+    final category = document.attachment.category;
     final isImage = document.attachment.category == AttachmentCategory.image;
     final localImage = pickedFileImageProvider(bytes: document.attachment.bytes, path: document.attachment.localPath);
     final canPreview = isImage && localImage != null;
@@ -647,44 +797,39 @@ class _DocumentCardState extends State<_DocumentCard> {
     // A copy that lives only on the server opens through a short-lived
     // signed link (GET /citizen/papeles/{id}/download).
     final isRemote = _isRemote;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.md),
-      child: AppCard(
-        onTap: canPreview
-            ? () => _openViewer(context)
-            : _isPdf && PdfViewerScreen.supported && _hasLocalCopy
-            ? () => _openLocalPdf(context)
-            : isRemote
-            ? () => _openRemote(context)
-            : null,
+    const w = _FileThumb.width;
+    const h = _FileThumb.height;
+    return InkWell(
+      onTap: canPreview
+          ? () => _openViewer(context)
+          : _isPdf && PdfViewerScreen.supported && _hasLocalCopy
+          ? () => _openLocalPdf(context)
+          : isRemote
+          ? () => _openRemote(context)
+          : null,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(AppRadius.sm),
-              child: Container(
-                width: 44,
-                height: 44,
-                alignment: Alignment.center,
-                color: s.bg,
-                // A picture's own thumbnail, as on the website.
-                child: localImage != null && isImage
-                    ? Image(image: localImage, width: 44, height: 44, fit: BoxFit.cover)
-                    : _thumb == null
-                    ? Icon(s.icon, size: 20, color: s.fg)
-                    : FutureBuilder<String?>(
-                        future: _thumb,
-                        builder: (context, snap) => snap.data == null
-                            ? Icon(s.icon, size: 20, color: s.fg)
-                            : appImage(
-                                snap.data!,
-                                width: 44,
-                                height: 44,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) => Icon(s.icon, size: 20, color: s.fg),
-                              ),
-                      ),
-              ),
+            _FileThumb(
+              category: category,
+              // A picture's own thumbnail, as on the website.
+              child: localImage != null && isImage
+                  ? Image(image: localImage, width: w, height: h, fit: BoxFit.cover)
+                  : _thumb == null
+                  ? null
+                  : FutureBuilder<String?>(
+                      future: _thumb,
+                      builder: (context, snap) => snap.data == null
+                          ? Icon(s.icon, size: 20, color: s.fg)
+                          : appImage(
+                              snap.data!,
+                              width: w,
+                              height: h,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => Icon(s.icon, size: 20, color: s.fg),
+                            ),
+                    ),
             ),
             const SizedBox(width: AppSpacing.md),
             Expanded(
@@ -693,49 +838,50 @@ class _DocumentCardState extends State<_DocumentCard> {
                 children: [
                   Text(
                     document.label,
-                    style: const TextStyle(
-                      fontSize: AppTextSize.body,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
-                    ),
+                    style: AppTypography.bodyText.copyWith(fontWeight: FontWeight.w700, color: AppColors.textPrimary),
                   ),
-                  const SizedBox(height: AppSpacing.xs),
+                  const SizedBox(height: 2),
                   Text(
                     document.attachment.fileName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: AppTextSize.label, color: AppColors.textMuted),
+                    style: AppTypography.labelText.copyWith(fontWeight: FontWeight.w400, color: AppColors.textMuted),
                   ),
-                  const SizedBox(height: AppSpacing.xs),
+                  const SizedBox(height: 6),
                   Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
+                    spacing: AppSpacing.xs,
+                    runSpacing: AppSpacing.xs,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      _tag(document.origin, _isDokyu ? AppColors.brand600 : AppColors.tulong),
-                      if (document.serviceName != null) _tag(document.serviceName!, AppColors.slate600),
+                      _moduleTag(document.origin, dokyu: _isDokyu),
+                      if (document.serviceName != null) _tag(document.serviceName!),
+                      // The office's review, as the website's Documents on File shows it.
+                      if (document.status != null) StatusChip.request(document.status!, small: true),
                       Text(
                         '${document.attachment.category.shortLabel} · ${DateFormat('MMM d, y').format(document.uploadedAt)}',
-                        style: const TextStyle(fontSize: AppTextSize.fine, color: AppColors.textMuted),
+                        style: AppTypography.fine.copyWith(color: AppColors.textMuted),
                       ),
                     ],
                   ),
                 ],
               ),
             ),
-            // The office's review, as the website's Documents on File shows it.
-            if (document.status != null) ...[
+            if (isRemote || canPreview || document.attachment.localPath != null) ...[
               const SizedBox(width: AppSpacing.sm),
-              StatusChip.request(document.status!, small: true),
-            ],
-            if (isRemote || canPreview || document.attachment.localPath != null)
               IconButton(
                 tooltip: 'Download',
                 onPressed: _downloading ? null : () => _download(context),
+                style: IconButton.styleFrom(
+                  minimumSize: const Size.square(AppSizes.minTouchTarget),
+                  backgroundColor: AppColors.surface,
+                  side: const BorderSide(color: AppColors.slate200),
+                  shape: const CircleBorder(),
+                ),
                 icon: _downloading
                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.download_rounded, size: 20, color: AppColors.slate500),
+                    : const Icon(Icons.download_rounded, size: 20, color: AppColors.brand600),
               ),
+            ],
           ],
         ),
       ),

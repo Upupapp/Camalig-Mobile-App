@@ -10,10 +10,8 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_typography.dart';
 import '../../utils/phone_dial.dart';
-import '../../widgets/app_card.dart';
 import '../../widgets/async_state_view.dart';
-import '../../widgets/segmented_tabs.dart';
-import '../../widgets/camalig_art.dart';
+import '../../widgets/subpage_chrome.dart';
 import 'barangay_profile_screen.dart';
 
 import '../../l10n/tr.dart';
@@ -26,7 +24,7 @@ import '../../l10n/tr.dart';
 /// position and email, and had no search; the barangay halls (the office a
 /// resident deals with most) were missing entirely. Since 2026-10-15 a
 /// barangay opens its profile - history and officials - as on the website.
-class DirectoryScreen extends StatelessWidget {
+class DirectoryScreen extends StatefulWidget {
   const DirectoryScreen({super.key});
 
   static Future<List<_Office>> _loadOffices() async {
@@ -55,12 +53,78 @@ class DirectoryScreen extends StatelessWidget {
   }
 
   @override
+  State<DirectoryScreen> createState() => _DirectoryScreenState();
+}
+
+/// The tab and the search live here: the search sits in the header, above
+/// the list the loader fills.
+class _DirectoryScreenState extends State<DirectoryScreen> {
+  int _tab = 0;
+  String _query = '';
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Government Directory')),
+      backgroundColor: AppColors.background,
+      appBar: CamaligAppBar(
+        title: 'Government Directory',
+        bottom: _SearchPill(
+          hint: _tab == 0 ? 'Search offices or officials' : 'Search barangays or captains',
+          onChanged: (v) => setState(() => _query = v),
+        ),
+      ),
       body: AsyncStateView<_DirectoryData>(
-        loader: _load,
-        builder: (context, data, reload) => _DirectoryBody(data: data, reload: reload),
+        loader: DirectoryScreen._load,
+        builder: (context, data, reload) => _DirectoryBody(
+          data: data,
+          reload: reload,
+          tab: _tab,
+          query: _query,
+          onTab: (i) => setState(() => _tab = i),
+        ),
+      ),
+    );
+  }
+}
+
+/// The search field in the header: a dark frosted pill, white text.
+class _SearchPill extends StatelessWidget implements PreferredSizeWidget {
+  const _SearchPill({required this.hint, required this.onChanged});
+
+  final String hint;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(AppSizes.buttonHeightLg + AppSpacing.md);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.xs, AppSpacing.lg, AppSpacing.sm),
+      child: Container(
+        height: AppSizes.buttonHeightLg,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+        decoration: ShapeDecoration(
+          color: AppColors.navy950.withValues(alpha: 0.55),
+          shape: StadiumBorder(side: BorderSide(color: AppColors.surface.withValues(alpha: 0.25))),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.search_rounded, size: AppSizes.iconBase, color: AppColors.surface),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: TextField(
+                onChanged: onChanged,
+                cursorColor: AppColors.surface,
+                style: AppTypography.bodyText.copyWith(color: AppColors.surface),
+                decoration: InputDecoration.collapsed(
+                  hintText: hint,
+                  hintStyle: AppTypography.bodyText.copyWith(color: AppColors.brand200),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -80,29 +144,30 @@ class _Office {
   bool matches(String q) => [name, head, position].any((s) => s != null && s.toLowerCase().contains(q));
 }
 
-class _DirectoryBody extends StatefulWidget {
-  const _DirectoryBody({required this.data, required this.reload});
+class _DirectoryBody extends StatelessWidget {
+  const _DirectoryBody({
+    required this.data,
+    required this.reload,
+    required this.tab,
+    required this.query,
+    required this.onTab,
+  });
 
   final _DirectoryData data;
   final VoidCallback reload;
-
-  @override
-  State<_DirectoryBody> createState() => _DirectoryBodyState();
-}
-
-class _DirectoryBodyState extends State<_DirectoryBody> {
-  int _tab = 0;
-  String _query = '';
+  final int tab;
+  final String query;
+  final ValueChanged<int> onTab;
 
   @override
   Widget build(BuildContext context) {
-    final q = _query.trim().toLowerCase();
+    final q = query.trim().toLowerCase();
     final mine = context.watch<CitizenSessionService>().account?.barangay;
     final offices = [
-      for (final o in widget.data.offices)
+      for (final o in data.offices)
         if (q.isEmpty || o.matches(q)) o,
     ];
-    final barangays = widget.data.barangays;
+    final barangays = data.barangays;
     final shownBarangays = [
       for (final b in barangays ?? const <BarangayInfo>[])
         if (q.isEmpty || b.matches(q)) b,
@@ -110,7 +175,7 @@ class _DirectoryBodyState extends State<_DirectoryBody> {
     final myBarangay = q.isEmpty ? shownBarangays.where((b) => b.name == mine).firstOrNull : null;
 
     return RefreshIndicator(
-      onRefresh: () async => widget.reload(),
+      onRefresh: () async => reload(),
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(
@@ -120,42 +185,31 @@ class _DirectoryBodyState extends State<_DirectoryBody> {
           AppSpacing.scrollEnd,
         ),
         children: [
-          SegmentedTabs(
-            labels: ['Offices', tr('Barangays')],
-            selectedIndex: _tab,
-            onChanged: (i) => setState(() => _tab = i),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          TextField(
-            onChanged: (v) => setState(() => _query = v),
-            decoration: InputDecoration(
-              hintText: _tab == 0 ? 'Search offices or officials' : 'Search barangays or captains',
-              prefixIcon: const Icon(Icons.search_rounded, size: AppSizes.iconBase),
-            ),
-          ),
+          _UnderlineTabs(labels: ['Offices', tr('Barangays')], selectedIndex: tab, onChanged: onTab),
           const SizedBox(height: AppSpacing.lg),
-          if (_tab == 0) ...[
+          if (tab == 0) ...[
             if (offices.isEmpty)
-              _Note(q.isEmpty ? 'No offices listed yet.' : 'No office matches "$_query".')
+              _Note(q.isEmpty ? 'No offices listed yet.' : 'No office matches "$query".')
             else
-              for (final o in offices) _OfficeTile(office: o),
+              MenuGroupCard(children: [for (final o in offices) _OfficeTile(office: o)]),
           ] else if (barangays == null)
             _Note('Barangays could not be loaded. Pull down to try again.')
           else ...[
             if (myBarangay != null) ...[
-              const Text('Your barangay', style: AppTypography.subsectionLabel),
-              const SizedBox(height: AppSpacing.headingGap),
+              const _GroupLabel('Your barangay'),
               _BarangayTile(barangay: myBarangay, highlighted: true),
-              // The tile's own 12 below it, plus 12: a section's 24.
-              const SizedBox(height: AppSpacing.md),
-              Text(tr('All barangays'), style: AppTypography.subsectionLabel),
-              const SizedBox(height: AppSpacing.headingGap),
+              const SizedBox(height: AppSpacing.sectionGap),
+              _GroupLabel(tr('All barangays')),
             ],
             if (shownBarangays.isEmpty)
-              _Note(q.isEmpty ? 'No barangays listed yet.' : 'No barangay matches "$_query".')
+              _Note(q.isEmpty ? 'No barangays listed yet.' : 'No barangay matches "$query".')
             else
-              for (final b in shownBarangays)
-                if (b != myBarangay) _BarangayTile(barangay: b),
+              MenuGroupCard(
+                children: [
+                  for (final b in shownBarangays)
+                    if (b != myBarangay) _BarangayTile(barangay: b),
+                ],
+              ),
           ],
         ],
       ),
@@ -175,6 +229,67 @@ class _Note extends StatelessWidget {
   );
 }
 
+/// A group's small label ("Your barangay"), in the eyebrow's grey, and
+/// marked as a heading.
+class _GroupLabel extends StatelessWidget {
+  const _GroupLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(AppSpacing.xs, 0, AppSpacing.xs, AppSpacing.sm),
+    child: Semantics(header: true, child: Text(text, style: AppTypography.eyebrow)),
+  );
+}
+
+/// Text tabs underlined in gold (the redesign's tab style).
+class _UnderlineTabs extends StatelessWidget {
+  const _UnderlineTabs({required this.labels, required this.selectedIndex, required this.onChanged});
+
+  final List<String> labels;
+  final int selectedIndex;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.slate200))),
+      child: Row(
+        children: [
+          for (var i = 0; i < labels.length; i++) ...[
+            if (i > 0) const SizedBox(width: AppSpacing.xl),
+            Semantics(
+              selected: i == selectedIndex,
+              child: InkWell(
+                onTap: () => onChanged(i),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: AppSizes.minTouchTarget),
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(color: i == selectedIndex ? AppColors.gold500 : AppColors.clear, width: 3),
+                    ),
+                  ),
+                  child: Text(
+                    labels[i],
+                    style: AppTypography.bodyText.copyWith(
+                      fontWeight: i == selectedIndex ? FontWeight.w700 : FontWeight.w600,
+                      color: i == selectedIndex ? AppColors.navy900 : AppColors.textMuted,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// One office, a row of the offices' card.
 class _OfficeTile extends StatelessWidget {
   const _OfficeTile({required this.office});
 
@@ -184,39 +299,36 @@ class _OfficeTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final who = [?office.head, ?office.position].join(' · ');
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.itemGap),
-      child: AppCard(
-        child: Row(
-          children: [
-            // The clay town hall (2026-10 design), as on Home.
-            const ClayTile(size: 48, radius: 16, child: ClayIcon(ClayGlyph.building, size: 32)),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    office.name,
-                    style: const TextStyle(fontSize: AppTextSize.helper, fontWeight: FontWeight.w600),
-                  ),
-                  if (who.isNotEmpty) ...[
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      who,
-                      style: const TextStyle(fontSize: AppTextSize.label, color: AppColors.textMuted),
-                    ),
-                  ],
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
+      child: Row(
+        children: [
+          const ColorTile(icon: Icons.account_balance_rounded, colors: TileColors.pine, size: 40),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  office.name,
+                  style: AppTypography.bodyText.copyWith(fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                ),
+                if (who.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(who, style: AppTypography.labelText.copyWith(fontWeight: FontWeight.w400, color: AppColors.textMuted)),
                 ],
-              ),
+              ],
             ),
-            _ContactButtons(label: office.name, contact: office.contact, email: office.email),
-          ],
-        ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          _ContactButtons(label: office.name, contact: office.contact, email: office.email, strongCall: true),
+        ],
       ),
     );
   }
 }
 
+/// A barangay: a row of the barangays' card, or, for the resident's own,
+/// a deep green card of its own.
 class _BarangayTile extends StatelessWidget {
   const _BarangayTile({required this.barangay, this.highlighted = false});
 
@@ -225,22 +337,26 @@ class _BarangayTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final sub = AppTypography.labelText.copyWith(
+      fontWeight: FontWeight.w400,
+      color: highlighted ? AppColors.brand200 : AppColors.textMuted,
+    );
     final card = Row(
       children: [
         BarangaySeal(
           url: barangay.sealUrl,
-          size: 42,
+          size: highlighted ? 44 : 42,
           fallback: Container(
-            width: 42,
-            height: 42,
+            width: highlighted ? 44 : 42,
+            height: highlighted ? 44 : 42,
             decoration: BoxDecoration(
-              color: highlighted ? AppColors.brand500 : AppColors.brand50,
+              color: highlighted ? AppColors.gold400 : AppColors.brand50,
               borderRadius: BorderRadius.circular(AppRadius.md),
             ),
             child: Icon(
-              Icons.holiday_village_outlined,
-              size: 18,
-              color: highlighted ? AppColors.surface : AppColors.brand600,
+              highlighted ? Icons.location_on_rounded : Icons.holiday_village_outlined,
+              size: highlighted ? 22 : 18,
+              color: highlighted ? AppColors.navy900 : AppColors.brand600,
             ),
           ),
         ),
@@ -251,49 +367,64 @@ class _BarangayTile extends StatelessWidget {
             children: [
               Text(
                 brgyLabel(barangay.name),
-                style: const TextStyle(fontSize: AppTextSize.helper, fontWeight: FontWeight.w600),
+                style: AppTypography.bodyText.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: highlighted ? AppColors.surface : AppColors.textPrimary,
+                ),
               ),
               if (barangay.captain != null) ...[
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  'Punong Barangay: ${barangay.captain}',
-                  style: const TextStyle(fontSize: AppTextSize.label, color: AppColors.textMuted),
-                ),
+                const SizedBox(height: 2),
+                Text('Punong Barangay: ${barangay.captain}', style: sub),
               ],
-              if (barangay.secretary != null)
-                Text(
-                  'Secretary: ${barangay.secretary}',
-                  style: const TextStyle(fontSize: AppTextSize.label, color: AppColors.textMuted),
-                ),
+              if (barangay.secretary != null) Text('Secretary: ${barangay.secretary}', style: sub),
             ],
           ),
         ),
-        _ContactButtons(label: barangayLong(barangay.name), contact: barangay.contact),
+        const SizedBox(width: AppSpacing.sm),
+        _ContactButtons(label: barangayLong(barangay.name), contact: barangay.contact, onDark: highlighted),
       ],
     );
     void open() => Navigator.of(
       context,
     ).push(MaterialPageRoute(builder: (_) => BarangayProfileScreen(barangay: barangay)));
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.itemGap),
-      child: Semantics(
-        button: true,
-        hint: 'Opens the barangay profile',
-        child: highlighted
-            ? Material(
-                color: AppColors.brand50,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.lg),
-                  side: const BorderSide(color: AppColors.brand200),
+    return Semantics(
+      button: true,
+      hint: 'Opens the barangay profile',
+      child: highlighted
+          ? DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(AppRadius.xl),
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [AppColors.navy700, AppColors.navy900],
                 ),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.navy900.withValues(alpha: 0.5),
+                    blurRadius: 24,
+                    offset: const Offset(0, 12),
+                    spreadRadius: -10,
+                  ),
+                ],
+              ),
+              child: Material(
+                color: AppColors.clear,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.xl)),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
                   onTap: open,
                   child: Padding(padding: const EdgeInsets.all(AppSpacing.lg), child: card),
                 ),
-              )
-            : AppCard(onTap: open, child: card),
-      ),
+              ),
+            )
+          : InkWell(
+              onTap: open,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
+                child: card,
+              ),
+            ),
     );
   }
 }
@@ -301,11 +432,17 @@ class _BarangayTile extends StatelessWidget {
 /// Call and email as full 44pt targets. The call button used to be a 16pt
 /// icon in an 8pt ring (about 32pt), and email was never offered.
 class _ContactButtons extends StatelessWidget {
-  const _ContactButtons({required this.label, this.contact, this.email});
+  const _ContactButtons({required this.label, this.contact, this.email, this.strongCall = false, this.onDark = false});
 
   final String label;
   final String? contact;
   final String? email;
+
+  /// Call as the filled sage button (the offices' rows).
+  final bool strongCall;
+
+  /// On the deep green of the resident's own barangay.
+  final bool onDark;
 
   @override
   Widget build(BuildContext context) {
@@ -319,10 +456,14 @@ class _ContactButtons extends StatelessWidget {
             tooltip: 'Email $label',
             onPressed: () => launchUrl(mail),
             style: IconButton.styleFrom(
-              backgroundColor: AppColors.brand50,
+              backgroundColor: onDark ? AppColors.surface.withValues(alpha: 0.16) : AppColors.brand50,
               minimumSize: const Size.square(AppSizes.minTouchTarget),
             ),
-            icon: const Icon(Icons.mail_outline_rounded, size: AppSizes.iconBase, color: AppColors.brand600),
+            icon: Icon(
+              Icons.mail_outline_rounded,
+              size: AppSizes.iconBase,
+              color: onDark ? AppColors.gold300 : AppColors.brand600,
+            ),
           ),
         if (mail != null && call != null) const SizedBox(width: AppSpacing.xs),
         if (call != null)
@@ -330,10 +471,22 @@ class _ContactButtons extends StatelessWidget {
             tooltip: 'Call $label',
             onPressed: () => launchUrl(call),
             style: IconButton.styleFrom(
-              backgroundColor: AppColors.emerald50,
+              backgroundColor: onDark
+                  ? AppColors.surface.withValues(alpha: 0.16)
+                  : strongCall
+                  ? AppColors.brand500
+                  : AppColors.brand50,
               minimumSize: const Size.square(AppSizes.minTouchTarget),
             ),
-            icon: const Icon(Icons.call_outlined, size: AppSizes.iconBase, color: AppColors.emerald700),
+            icon: Icon(
+              Icons.call_rounded,
+              size: AppSizes.iconBase,
+              color: onDark
+                  ? AppColors.gold300
+                  : strongCall
+                  ? AppColors.surface
+                  : AppColors.brand600,
+            ),
           ),
       ],
     );

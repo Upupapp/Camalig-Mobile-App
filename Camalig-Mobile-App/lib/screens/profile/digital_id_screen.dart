@@ -28,6 +28,7 @@ import '../../widgets/app_dialogs.dart';
 import '../../widgets/app_text_field.dart';
 import '../../widgets/image_viewer_scaffold.dart';
 import '../../widgets/status_chip.dart';
+import '../../widgets/subpage_chrome.dart';
 import '../../widgets/wallet_id_card.dart';
 
 import '../../l10n/tr.dart';
@@ -56,47 +57,9 @@ class DigitalIdScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final canPop = Navigator.of(context).canPop();
     return Scaffold(
-      backgroundColor: AppColors.slate100,
-      appBar: AppBar(
-        backgroundColor: AppColors.slate100,
-        toolbarHeight: 80,
-        automaticallyImplyLeading: false,
-        leadingWidth: canPop ? 64 : null,
-        titleSpacing: canPop ? 14 : AppSpacing.lg,
-        leading: canPop
-            ? Padding(
-                padding: const EdgeInsets.only(left: AppSpacing.lg),
-                child: Center(
-                  child: SizedBox.square(
-                    dimension: 48,
-                    child: IconButton(
-                      tooltip: tr('Back'),
-                      onPressed: () => Navigator.of(context).maybePop(),
-                      style: IconButton.styleFrom(
-                        backgroundColor: AppColors.surface,
-                        side: const BorderSide(color: AppColors.slate200),
-                        shape: const CircleBorder(),
-                      ),
-                      icon: const Icon(Icons.chevron_left_rounded, size: 26, color: AppColors.navy900),
-                    ),
-                  ),
-                ),
-              )
-            : null,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Digital ID',
-              style: AppTypography.pageTitle.copyWith(fontWeight: FontWeight.w800, height: 1.1),
-            ),
-            const SizedBox(height: 2),
-            Text('Resident ID · Camalig LGU', style: AppTypography.bodyText.copyWith(color: AppColors.slate600)),
-          ],
-        ),
-      ),
+      backgroundColor: AppColors.background,
+      appBar: const CamaligAppBar(title: 'Digital ID', subtitle: 'Resident ID · Camalig LGU'),
       body: const _WalletView(),
     );
   }
@@ -241,7 +204,7 @@ class _WalletViewState extends State<_WalletView> {
           onRefresh: _refresh,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, AppSpacing.page),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, AppSpacing.page),
             children: [
               if (active) _FlipResidentId(card: card) else _ResidentIdCard(wallet: wallet),
               if (wallet.sectorIds.isNotEmpty) ...[
@@ -293,6 +256,22 @@ Future<WalletDocument?> _freshDocument(WalletDocument doc) async {
 /// The eyebrow over a field on the card: NAME, BARANGAY, ISSUED.
 Widget _fieldLabel(String text) => Text(text, style: AppTypography.eyebrow.copyWith(color: AppColors.slate600));
 
+/// A section's small-capitals heading ("MY IDS"), read out as written and
+/// marked as a heading.
+class _Heading extends StatelessWidget {
+  const _Heading(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    label: text,
+    excludeSemantics: true,
+    child: SectionEyebrow(text, padding: const EdgeInsets.fromLTRB(AppSpacing.xs, 0, AppSpacing.xs, AppSpacing.sm)),
+  );
+}
+
 // ─────────────────────────────────────────────────────────── IDs from the LGU
 
 /// The Senior Citizen, PWD and Solo Parent IDs the LGU released: the number
@@ -308,8 +287,7 @@ class _LguIds extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('IDs from the LGU', style: AppTypography.sectionTitle.copyWith(fontWeight: FontWeight.w800)),
-        const SizedBox(height: AppSpacing.md),
+        const _Heading('IDs from the LGU'),
         for (final id in ids) ...[_LguIdCard(id: id), const SizedBox(height: AppSpacing.itemGap)],
       ],
     );
@@ -932,175 +910,183 @@ class _CardFront extends StatelessWidget {
       if (card.civilStatus != null) ('CIVIL STATUS', card.civilStatus!),
       if (card.issuedAt != null) ('ISSUED', _date(card.issuedAt!)),
     ];
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: AppColors.navy900,
-        borderRadius: BorderRadius.circular(_cardRadius),
-        boxShadow: _cardShadow,
-      ),
-      child: Stack(
-        children: [
-          const Positioned.fill(child: CustomPaint(painter: _CardFrontPainter())),
-          // The seal again, large and faint, behind the details.
-          Positioned(
-            right: -18,
-            top: 52,
-            width: 150,
-            height: 150,
-            child: ExcludeSemantics(
-              child: Opacity(
-                opacity: 0.08,
-                child: ColorFiltered(
-                  colorFilter: const ColorFilter.matrix(<double>[
-                    0.2126, 0.7152, 0.0722, 0, 0, //
-                    0.2126, 0.7152, 0.0722, 0, 0, //
-                    0.2126, 0.7152, 0.0722, 0, 0, //
-                    0, 0, 0, 1, 0, //
-                  ]),
-                  child: ClipOval(child: Image.asset(camaligSealAsset, fit: BoxFit.cover)),
+    // At least as tall as a card of My IDs at the same width, so the two
+    // read as one size of card; taller only when larger text needs it.
+    return LayoutBuilder(
+      builder: (context, constraints) => Container(
+        constraints: BoxConstraints(minHeight: _IdDeckState._heightFor(constraints.maxWidth)),
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: AppColors.navy900,
+          borderRadius: BorderRadius.circular(_cardRadius),
+          boxShadow: _cardShadow,
+        ),
+        child: Stack(
+          children: [
+            const Positioned.fill(child: CustomPaint(painter: _CardFrontPainter())),
+            // The seal again, large and faint, behind the details: a light
+            // silver watermark on the green, on the front only. The filter
+            // keeps the seal's dark lines as white and lets its light ground
+            // fall away, so the card's green shows through (a "screen" look).
+            const Positioned(
+              right: -34,
+              top: 34,
+              width: 196,
+              height: 196,
+              child: IgnorePointer(
+                child: Opacity(
+                  opacity: 0.16,
+                  child: ColorFiltered(
+                    colorFilter: ColorFilter.matrix(<double>[
+                      0, 0, 0, 0, 255, //
+                      0, 0, 0, 0, 255, //
+                      0, 0, 0, 0, 255, //
+                      -0.2126, -0.7152, -0.0722, 1, 0, //
+                    ]),
+                    child: Image(image: AssetImage(camaligSealAsset), fit: BoxFit.contain, excludeFromSemantics: true),
+                  ),
                 ),
               ),
             ),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Container(
-                padding: const EdgeInsets.fromLTRB(14, 10, 14, 9),
-                decoration: const BoxDecoration(
-                  color: AppColors.navy950,
-                  border: Border(bottom: BorderSide(color: AppColors.gold500, width: 2)),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 34,
-                      height: 34,
-                      decoration: const BoxDecoration(
-                        color: AppColors.surface,
-                        shape: BoxShape.circle,
-                        boxShadow: [BoxShadow(color: AppColors.gold500, spreadRadius: 2)],
-                      ),
-                      child: ClipOval(
-                        child: Image.asset(
-                          camaligSealAsset,
-                          fit: BoxFit.cover,
-                          semanticLabel: 'Official seal of the Municipality of Camalig',
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 9),
+                  decoration: const BoxDecoration(
+                    color: AppColors.navy950,
+                    border: Border(bottom: BorderSide(color: AppColors.gold500, width: 2)),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: const BoxDecoration(
+                          color: AppColors.surface,
+                          shape: BoxShape.circle,
+                          boxShadow: [BoxShadow(color: AppColors.gold500, spreadRadius: 2)],
+                        ),
+                        child: ClipOval(
+                          child: Image.asset(
+                            camaligSealAsset,
+                            fit: BoxFit.cover,
+                            semanticLabel: 'Official seal of the Municipality of Camalig',
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'REPUBLIC OF THE PHILIPPINES',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: _cardEyebrow(AppColors.brand200).copyWith(fontWeight: FontWeight.w600),
-                          ),
-                          const SizedBox(height: 1),
-                          Text(
-                            'Municipality of Camalig · Albay',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTypography.labelText.copyWith(
-                              color: AppColors.surface,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.2,
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'REPUBLIC OF THE PHILIPPINES',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: _cardEyebrow(AppColors.brand200).copyWith(fontWeight: FontWeight.w600),
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 1),
+                            Text(
+                              'Municipality of Camalig · Albay',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.labelText.copyWith(
+                                color: AppColors.surface,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.2,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    _CardPill(label: card.valid ? 'Valid' : 'Not yet valid', valid: card.valid),
-                  ],
+                      const SizedBox(width: AppSpacing.sm),
+                      _CardPill(label: card.valid ? 'Valid' : 'Not yet valid', valid: card.valid),
+                    ],
+                  ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _FrontPhoto(url: card.photoUrl, name: card.name),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('RESIDENT ID', style: _cardEyebrow(AppColors.gold400)),
-                          const SizedBox(height: 3),
-                          Text(
-                            card.name,
-                            style: AppTypography.sectionTitle.copyWith(
-                              color: AppColors.surface,
-                              fontSize: AppTextSize.section,
-                              fontWeight: FontWeight.w800,
-                              height: 1.1,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _FrontPhoto(url: card.photoUrl, name: card.name),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('RESIDENT ID', style: _cardEyebrow(AppColors.gold400)),
+                            const SizedBox(height: 3),
+                            Text(
+                              card.name,
+                              style: AppTypography.sectionTitle.copyWith(
+                                color: AppColors.surface,
+                                fontSize: AppTextSize.section,
+                                fontWeight: FontWeight.w800,
+                                height: 1.1,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 7),
-                          Text(
-                            card.accountNo,
-                            style: AppTypography.bodyText.copyWith(
-                              color: AppColors.gold300,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.6,
-                              height: 1.2,
-                              fontFeatures: const [FontFeature.tabularFigures()],
+                            const SizedBox(height: 7),
+                            Text(
+                              card.accountNo,
+                              style: AppTypography.bodyText.copyWith(
+                                color: AppColors.gold300,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.6,
+                                height: 1.2,
+                                fontFeatures: const [FontFeature.tabularFigures()],
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final third = (constraints.maxWidth - 20) / 3;
-                    return Wrap(
-                      spacing: 10,
-                      runSpacing: 6,
-                      children: [
-                        for (final (label, value) in fields)
-                          SizedBox(
-                            width: third,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  label,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: _cardEyebrow(AppColors.brand200).copyWith(letterSpacing: 0.6),
-                                ),
-                                const SizedBox(height: 1),
-                                Text(
-                                  value,
-                                  style: AppTypography.labelText.copyWith(
-                                    color: AppColors.surface,
-                                    fontSize: AppTextSize.helper,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 0,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final third = (constraints.maxWidth - 20) / 3;
+                      return Wrap(
+                        spacing: 10,
+                        runSpacing: 6,
+                        children: [
+                          for (final (label, value) in fields)
+                            SizedBox(
+                              width: third,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    label,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: _cardEyebrow(AppColors.brand200).copyWith(letterSpacing: 0.6),
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(height: 1),
+                                  Text(
+                                    value,
+                                    style: AppTypography.labelText.copyWith(
+                                      color: AppColors.surface,
+                                      fontSize: AppTextSize.helper,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 0,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                      ],
-                    );
-                  },
+                        ],
+                      );
+                    },
+                  ),
                 ),
-              ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1303,9 +1289,7 @@ class _MyIds extends StatelessWidget {
       children: [
         Row(
           children: [
-            Expanded(
-              child: Text(tr('My IDs'), style: AppTypography.sectionTitle.copyWith(fontWeight: FontWeight.w800)),
-            ),
+            Expanded(child: _Heading(tr('My IDs'))),
             OutlinedButton.icon(
               onPressed: onAdd,
               icon: const Icon(Icons.add_rounded, size: 18),
@@ -2189,26 +2173,22 @@ class _WhereThingsStand extends StatelessWidget {
       ],
     );
 
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.slate200),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            tr('Where things stand'),
-            style: AppTypography.sectionTitle.copyWith(fontWeight: FontWeight.w800),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Heading(tr('Where things stand')),
+        AppCard(
+          padding: const EdgeInsets.all(AppSpacing.xl),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _TimelineRow(step: identityStep, last: false),
+              _TimelineRow(step: residencyStep, last: false),
+              _TimelineRow(step: ridStep, last: true),
+            ],
           ),
-          const SizedBox(height: AppSpacing.lg),
-          _TimelineRow(step: identityStep, last: false),
-          _TimelineRow(step: residencyStep, last: false),
-          _TimelineRow(step: ridStep, last: true),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
