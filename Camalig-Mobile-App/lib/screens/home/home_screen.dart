@@ -1118,19 +1118,15 @@ class _Pill extends StatelessWidget {
   }
 }
 
-/// How a shortcut's icon moves, as the welcome screen's icons do.
-enum _Motion { bob, beat, ping }
-
 /// One shortcut's look: the welcome screen's icon style - a dark tile with a
 /// lit hairline and a filled icon - each in its own colour of the palette.
 class _ShortcutStyle {
-  const _ShortcutStyle(this.icon, this.from, this.to, this.ink, [this.motion = _Motion.bob]);
+  const _ShortcutStyle(this.icon, this.from, this.to, this.ink);
 
   final IconData icon;
   final Color from;
   final Color to;
   final Color ink;
-  final _Motion motion;
 }
 
 /// The four shortcuts under the hero, one compact white strip (2026-12-02
@@ -1138,34 +1134,9 @@ class _ShortcutStyle {
 /// through RootShell.openService, the one gateway that applies access and
 /// duplicate-account rules (a Home shortcut once pushed TulongScreen raw and
 /// let an unverified citizen past the tab's gate).
-class _QuickActions extends StatefulWidget {
+class _QuickActions extends StatelessWidget {
   final bool signedIn;
   const _QuickActions({required this.signedIn});
-
-  @override
-  State<_QuickActions> createState() => _QuickActionsState();
-}
-
-class _QuickActionsState extends State<_QuickActions> with SingleTickerProviderStateMixin {
-  /// One clock for the strip's small motions; still under reduce-motion and
-  /// in tests (AmbientMotion).
-  late final AnimationController _clock = AnimationController(vsync: this, duration: const Duration(milliseconds: 3400));
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (AmbientMotion.of(context)) {
-      if (!_clock.isAnimating) _clock.repeat();
-    } else {
-      _clock.stop();
-    }
-  }
-
-  @override
-  void dispose() {
-    _clock.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -1176,45 +1147,33 @@ class _QuickActionsState extends State<_QuickActions> with SingleTickerProviderS
       _QuickAction(
         label: 'New Dokyu Request',
         look: _dokyuLook,
-        clock: _clock,
-        order: 0,
         onTap: () => RootShell.openService(context, ServiceLauncherTarget.dokyu),
       ),
       _QuickAction(
         label: 'New Tulong Request',
         look: _tulongLook,
-        clock: _clock,
-        order: 1,
         onTap: () => RootShell.openService(context, ServiceLauncherTarget.tulong),
       ),
-      if (widget.signedIn) ...[
+      if (signedIn) ...[
         _QuickAction(
           label: tr('My Documents'),
           look: const _ShortcutStyle(Icons.folder_rounded, AppColors.brand400, AppColors.brand600, AppColors.surface),
-          clock: _clock,
-          order: 2,
           onTap: () => push(const DocumentsUploadedScreen()),
         ),
         _QuickAction(
           label: 'Track Requests',
           look: const _ShortcutStyle(Icons.trending_up_rounded, AppColors.gold300, AppColors.gold500, AppColors.navy900),
-          clock: _clock,
-          order: 3,
           onTap: () => push(const MyRequestsScreen()),
         ),
       ] else ...[
         _QuickAction(
           label: tr('Directory'),
           look: const _ShortcutStyle(Icons.account_balance_rounded, AppColors.navy600, AppColors.navy800, AppColors.brand200),
-          clock: _clock,
-          order: 2,
           onTap: () => push(const DirectoryScreen()),
         ),
         _QuickAction(
           label: tr('Emergency'),
-          look: const _ShortcutStyle(Icons.health_and_safety_rounded, AppColors.rose500, AppColors.rose700, AppColors.surface, _Motion.ping),
-          clock: _clock,
-          order: 3,
+          look: const _ShortcutStyle(Icons.health_and_safety_rounded, AppColors.rose500, AppColors.rose700, AppColors.surface),
           onTap: () => RootShell.jumpTo(context, 3),
         ),
       ],
@@ -1244,20 +1203,17 @@ class _QuickActionsState extends State<_QuickActions> with SingleTickerProviderS
 }
 
 const _dokyuLook = _ShortcutStyle(Icons.description_rounded, AppColors.navy700, AppColors.navy950, AppColors.gold400);
-const _tulongLook = _ShortcutStyle(Icons.favorite_rounded, AppColors.gold600, AppColors.gold700, AppColors.gold200, _Motion.beat);
+const _tulongLook = _ShortcutStyle(Icons.favorite_rounded, AppColors.gold600, AppColors.gold700, AppColors.gold200);
 
 /// A shortcut's tile: a dark rounded square in its colour, a lit hairline,
 /// the sheen of the welcome screen's tiles, and the filled icon.
 class _ShortcutTile extends StatelessWidget {
-  const _ShortcutTile({required this.look, this.size = 52, this.iconSize = 26, this.radius = 16, this.child});
+  const _ShortcutTile({required this.look, this.size = 52, this.iconSize = 26, this.radius = 16});
 
   final _ShortcutStyle look;
   final double size;
   final double iconSize;
   final double radius;
-
-  /// The icon, when it moves; a still icon otherwise.
-  final Widget? child;
 
   @override
   Widget build(BuildContext context) {
@@ -1279,7 +1235,7 @@ class _ShortcutTile extends StatelessWidget {
         ),
       ),
       alignment: Alignment.center,
-      child: child ?? Icon(look.icon, size: iconSize, color: look.ink),
+      child: Icon(look.icon, size: iconSize, color: look.ink),
     );
   }
 }
@@ -1287,49 +1243,8 @@ class _ShortcutTile extends StatelessWidget {
 class _QuickAction extends StatelessWidget {
   final String label;
   final _ShortcutStyle look;
-  final Animation<double> clock;
-  final int order;
   final VoidCallback onTap;
-  const _QuickAction({required this.label, required this.look, required this.clock, required this.order, required this.onTap});
-
-  Widget _moving(Widget icon) => AnimatedBuilder(
-    animation: clock,
-    child: icon,
-    builder: (context, child) {
-      final t = clock.value;
-      switch (look.motion) {
-        case _Motion.bob:
-          // A gentle bob, each tile a little after the one before it.
-          final y = -3 * (0.5 - 0.5 * math.cos(2 * math.pi * ((t + order * 0.18) % 1)));
-          return Transform.translate(offset: Offset(0, y), child: child);
-        case _Motion.beat:
-          // Two quick beats, then rest.
-          final k = t < 0.12 ? t / 0.12 : (t < 0.24 ? (0.24 - t) / 0.12 : (t < 0.36 ? (t - 0.24) / 0.12 * 0.7 : (t < 0.48 ? (0.48 - t) / 0.12 * 0.7 : 0)));
-          return Transform.scale(scale: 1 + 0.14 * k, child: child);
-        case _Motion.ping:
-          final k = Curves.easeOut.transform((t * 1.5) % 1);
-          return Stack(
-            clipBehavior: Clip.none,
-            alignment: Alignment.center,
-            children: [
-              if (clock.isAnimating)
-                Transform.scale(
-                  scale: 0.9 + 0.8 * k,
-                  child: Opacity(
-                    opacity: 0.75 * (1 - k),
-                    child: Container(
-                      width: 30,
-                      height: 30,
-                      decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: AppColors.gold400, width: 2)),
-                    ),
-                  ),
-                ),
-              child!,
-            ],
-          );
-      }
-    },
-  );
+  const _QuickAction({required this.label, required this.look, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -1344,7 +1259,8 @@ class _QuickAction extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
           child: Column(
             children: [
-              _ShortcutTile(look: look, child: _moving(Icon(look.icon, size: 26, color: look.ink))),
+              // Still (owner, 2026-12-02: no animation on the shortcuts).
+              _ShortcutTile(look: look),
               const SizedBox(height: AppSpacing.sm),
               Text(
                 label,
