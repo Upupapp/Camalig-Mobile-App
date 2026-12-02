@@ -12,6 +12,7 @@ import '../../utils/ambient_motion.dart';
 import '../../utils/camalig_seal.dart';
 import '../../utils/fade_page_route.dart';
 import '../../widgets/gold_action_button.dart';
+import '../../widgets/name_hero.dart';
 import '../../widgets/opening_waves.dart';
 import '../../widgets/seal_badge.dart';
 import 'onboarding_page_data.dart';
@@ -457,11 +458,17 @@ class _Header extends StatelessWidget {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: Text(
-                    onboardingBrandLines,
-                    maxLines: 1,
-                    softWrap: false,
-                    style: AppTypography.onboardingBrand.copyWith(color: AppColors.surface, shadows: _shadow),
+                  // Where the opening film's name lands, beside the seal.
+                  child: Hero(
+                    tag: camaligNameHeroTag,
+                    createRectTween: nameRectTween,
+                    flightShuttleBuilder: nameFlightShuttle,
+                    child: Text(
+                      onboardingBrandLines,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: AppTypography.onboardingBrand.copyWith(color: AppColors.surface, shadows: _shadow),
+                    ),
                   ),
                 ),
               ),

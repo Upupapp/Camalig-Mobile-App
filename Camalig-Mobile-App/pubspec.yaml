@@ -229,15 +229,6 @@ flutter:
     - assets/images/Logo/NDRRMO-removebg-preview.png
     - assets/images/Logo/OSCA-removebg-preview.png
     - assets/images/Logo/PDAO-removebg-preview.png
-    # The opening film's map of Camalig and its lit edge (owner's "Camalig Opening
-    # Animation", 2026-12-01): lib/screens/splash/opening_film.dart.
-    - assets/images/opening/map.webp
-    - assets/images/opening/map_edge.webp
-
-  # The opening film's sea and wave (lib/screens/splash/opening_film.dart).
-  shaders:
-    - shaders/opening_sea.frag
-    - shaders/opening_wave.frag
 
   # Inter and Lora are bundled as variable fonts (single file, multiple
   # weight entries), matching resources/css/app.css in the Web Admin, which

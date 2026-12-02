@@ -67,10 +67,12 @@ working tree only. Pilar was itself copied from Esperanza Mobile (`Upupapp/Esper
 - **Posters** (`Home_Banner.png`, the five tab promos, the five event posters) are placeholders
   regenerated from the Camalig seal and palette (`tool/placeholder_posters/`). The three
   initials avatars are regenerated in Deep Forest (`tool/demo_identity_art/generate.py`).
-- **The opening film** keeps its shot, recoloured: the drop now falls into Sumlang Lake's still
-  green water, and the wave washes in **Mayon Volcano** (`tool/opening_art/mayon.py`) where
-  Pilar's map was, since no verified Camalig boundary was to hand (OpenStreetMap has none).
-  The name reads "BAYAN NG CAMALIG", the tagline "THE HERITAGE TOWN OF ALBAY" (Camalig's own,
+- **The opening film** is Camalig's own since 2026-12-02 (owner): five seconds on the heritage
+  town at dusk (the stone belfry, the church of St. John the Baptist and the bahay na bato under
+  Mayon), a push through a lit capiz window, then the seal; the seal and the name fly into the
+  welcome pages' header. All drawn in code (`lib/screens/splash/opening_film.dart`); the design
+  prototype is `design/welcome-animation/index.html`. The earlier lake-and-wave film, its shaders
+  and its map art are retired. The name reads "BAYAN NG CAMALIG", the tagline "THE HERITAGE TOWN OF ALBAY" (Camalig's own,
   owner 2026-12-02; it is also the posters' footer). Its other taglines, "Home of the Famous
   Pinangat Delicacy" and "Camalig: Home of Adventures", are not used yet.
 
@@ -87,8 +89,6 @@ These are real upstream services and repositories, not branding:
 - Numbers for the offices the LGU's hotline list leaves out (MDRRMO above all, for the
   emergency list), the trunkline, and the Data Protection Officer's contact (the bundled privacy policy is the old app's text renamed: Camalig must publish its
   own).
-- An official Municipal Hall photo and a verified municipal boundary for the opening film, if
-  the map is wanted back.
 - `verifyBase` (`lib/demo/demo_identity.dart`) is a placeholder `.gov.ph` host.
 
 ## Inherited from Pilar (2026-12-01 to 2026-12-02)
