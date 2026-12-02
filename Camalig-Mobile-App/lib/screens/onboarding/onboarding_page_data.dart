@@ -72,7 +72,9 @@ enum FeatureMotion { bob, swing, wobble, pulse }
 /// 2026-12-02), headline and supporting line alike: "Request it here. / Skip
 /// the line." and "Always informed. / Always ready." replace the Filipino
 /// "Mag-request. / Hindi na pumila." and "Laging alam. / Laging handa.".
-/// Page one keeps its Filipino greeting for now.
+/// Page one followed the same day: "All of Camalig, / one tap away."
+/// replaces "Ang Camalig, / nasa iyong kamay." (owner: in English, and not
+/// "in your hands").
 ///
 /// Page two used to carry a line of its own, "Dokyu and Tulong are available
 /// to verified residents."; the design has none, and Dokyu and Tulong still
@@ -80,7 +82,7 @@ enum FeatureMotion { bob, swing, wobble, pulse }
 final onboardingScenes = <OnboardingSceneSpec>[
   OnboardingSceneSpec(
     id: 'scene_bayan',
-    headline: 'Ang Camalig,\nnasa iyong kamay.',
+    headline: 'All of Camalig,\none tap away.',
     subtext:
         'Municipal services, local news, and your resident account — all in one app.',
     backgroundAsset: 'assets/images/welcome/page_1_bg.jpg',
@@ -125,7 +127,7 @@ final onboardingScenes = <OnboardingSceneSpec>[
 ];
 
 /// Shown beside the seal on every scene, on two lines in the design.
-const onboardingBrandName = 'Bayan ng Camalig';
+const onboardingBrandName = 'Municipality of Camalig';
 
 /// `rectangle_cityhall.jpg` is deliberately unused here. It used to be a
 /// different LGU's hall (inherited from the app this one was copied from);
