@@ -1,0 +1,85 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application
+        android:label="Camalig"
+        android:name="${applicationName}"
+        android:icon="@mipmap/ic_launcher">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:taskAffinity=""
+            android:theme="@style/LaunchTheme"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize">
+            <!-- Specifies an Android theme to apply to this Activity as soon as
+                 the Android process has started. This theme is visible to the user
+                 while the Flutter UI initializes. After that, this theme continues
+                 to determine the Window background behind the Flutter UI. -->
+            <meta-data
+              android:name="io.flutter.embedding.android.NormalTheme"
+              android:resource="@style/NormalTheme"
+              />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <!-- No website app link yet (2026-12-01): Camalig has no residents'
+                 website, so no shared Balita link exists to open here. When it
+                 does, add back an autoVerify intent-filter for its host with
+                 android:pathPrefix="/citizen/announcements" (DeepLinks reads
+                 ?post=ID), and list this build's signing key in the site's
+                 /.well-known/assetlinks.json. -->
+
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="true"/>
+        </activity>
+        <!-- Don't delete the meta-data below.
+             This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
+        <meta-data
+            android:name="flutterEmbedding"
+            android:value="2" />
+        <!-- Push notifications (2026-10-15): their channel (MainActivity creates
+             it) and the small status-bar icon. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="camalig_updates" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/camalig_brand_700" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_camalig" />
+    </application>
+    <!-- Camera + photo library access for Dokyu/Tulong attachment uploads
+         (see lib/widgets/attachment_picker.dart). No video library access:
+         residents no longer post to Balita (2026-10-20), and nothing else
+         picks videos. READ_EXTERNAL_STORAGE is the pre-13 fallback. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+
+    <!-- Required for lib/services/api_client.dart's real backend calls
+         (production-readiness programme, 2026-09-25). Its absence had gone
+         unnoticed only because nothing in the app ever made a network
+         request before this. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Sakuna's map (2026-10-26): "Use my location" pins an emergency, and
+         the nearest evacuation centre is measured from the phone. Asked for
+         only when the resident taps one of those, with an explanation first
+         (lib/services/device_location.dart); never in the background. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
+    <!-- Required to query activities that can process text, see:
+         https://developer.android.com/training/package-visibility and
+         https://developer.android.com/reference/android/content/Intent#ACTION_PROCESS_TEXT.
+
+         In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.PROCESS_TEXT"/>
+            <data android:mimeType="text/plain"/>
+        </intent>
+    </queries>
+</manifest>
