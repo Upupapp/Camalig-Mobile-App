@@ -182,7 +182,7 @@ void main() {
     "The opening film's name flies with the seal into the header's wordmark",
     (tester) async {
       // Owner, 2026-12-02: "transition the seal to the onboarding screens";
-      // the name goes with it, BAYAN NG CAMALIG becoming the wordmark.
+      // the name goes with it, MUNICIPALITY OF CAMALIG becoming the wordmark.
       SharedPreferences.setMockInitialValues({});
       _setPhoneViewport(tester);
       await tester.pumpWidget(const CamaligMobileApp());

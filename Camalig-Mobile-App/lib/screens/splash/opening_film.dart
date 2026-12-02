@@ -43,7 +43,7 @@ class OpeningFilm extends StatelessWidget {
   static const end = 5.0;
 
   /// The name and tagline over Deep Forest.
-  static const title = 'BAYAN NG CAMALIG';
+  static const title = 'MUNICIPALITY OF CAMALIG';
   static const tagline = 'THE HERITAGE TOWN OF ALBAY';
 
   /// Kept for [SplashScreen]: the film loads nothing from disk, so there is

@@ -2,8 +2,8 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
 
-/// The one tag the opening film's name (BAYAN NG CAMALIG) and the welcome
-/// pages' wordmark (Bayan ng Camalig) share, so the name flies into the
+/// The one tag the opening film's name (MUNICIPALITY OF CAMALIG) and the welcome
+/// pages' wordmark (Municipality of Camalig) share, so the name flies into the
 /// header beside the seal as the screens change (owner, 2026-12-02: "transition
 /// the seal to the onboarding screens"; the name goes with it).
 const camaligNameHeroTag = 'camalig-name';

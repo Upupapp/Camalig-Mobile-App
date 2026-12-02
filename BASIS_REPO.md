@@ -75,7 +75,7 @@ working tree only. Pilar was itself copied from Esperanza Mobile (`Upupapp/Esper
   Mayon), a push through a lit capiz window, then the seal; the seal and the name fly into the
   welcome pages' header. All drawn in code (`lib/screens/splash/opening_film.dart`); the design
   prototype is `design/welcome-animation/index.html`. The earlier lake-and-wave film, its shaders
-  and its map art are retired. The name reads "BAYAN NG CAMALIG", the tagline "THE HERITAGE TOWN OF ALBAY" (Camalig's own,
+  and its map art are retired. The name reads "MUNICIPALITY OF CAMALIG" (owner, 2026-12-02; it was "BAYAN NG CAMALIG"), the tagline "THE HERITAGE TOWN OF ALBAY" (Camalig's own,
   owner 2026-12-02; it is also the posters' footer). Its other taglines, "Home of the Famous
   Pinangat Delicacy" and "Camalig: Home of Adventures", are not used yet.
 
