@@ -300,7 +300,7 @@ void main() {
     expect(find.bySemanticsLabel(onboardingScenes[0].semanticDescription), findsOneWidget);
     expect(find.bySemanticsLabel(onboardingScenes[1].semanticDescription), findsNothing);
     // The other pages' copy is laid out but not announced.
-    expect(find.bySemanticsLabel(RegExp('Mag-request')), findsNothing);
+    expect(find.bySemanticsLabel(RegExp(RegExp.escape(onboardingScenes[1].headlineLead))), findsNothing);
 
     // Each capability appears exactly once as text.
     for (final f in onboardingScenes[0].features) {
