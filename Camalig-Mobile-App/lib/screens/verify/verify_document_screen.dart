@@ -11,6 +11,7 @@ import '../../utils/date_text.dart';
 import '../../utils/protected_action.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
+import '../../widgets/subpage_chrome.dart';
 
 import '../../l10n/tr.dart';
 /// What GET /verify/{code} says about an issued document
@@ -196,9 +197,9 @@ class _VerifyDocumentScreenState extends State<VerifyDocumentScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(tr('Verify a Document'))),
+      appBar: CamaligAppBar(title: tr('Verify a Document')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.xxxl),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, AppSpacing.xxxl),
         children: [
           Text(
             'Check that a document from the Municipality of Camalig is genuine and still valid. '
@@ -206,13 +207,8 @@ class _VerifyDocumentScreenState extends State<VerifyDocumentScreen> {
             style: AppTypography.helper,
           ),
           const SizedBox(height: AppSpacing.lg),
-          AppButton(
-            label: 'Scan the QR code',
-            icon: Icons.qr_code_scanner_rounded,
-            fullWidth: true,
-            onPressed: _checking ? null : _scan,
-          ),
-          const SizedBox(height: AppSpacing.lg),
+          _ScanButton(label: 'Scan the QR code', onPressed: _checking ? null : _scan),
+          const _OrDivider(),
           TextField(
             controller: _code,
             textInputAction: TextInputAction.search,
@@ -237,7 +233,87 @@ class _VerifyDocumentScreenState extends State<VerifyDocumentScreen> {
               child: Text(_problem!, style: AppTypography.helper.copyWith(color: AppColors.rose700)),
             ),
           ],
-          if (_result != null) ...[const SizedBox(height: AppSpacing.lg), _Result(doc: _result!)],
+          if (_result != null) ...[const SizedBox(height: AppSpacing.xl), _Result(doc: _result!)],
+        ],
+      ),
+    );
+  }
+}
+
+/// The big gold "Scan the QR code" card: the main way in.
+class _ScanButton extends StatelessWidget {
+  const _ScanButton({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(AppRadius.xl);
+    return Semantics(
+      button: true,
+      enabled: onPressed != null,
+      child: Opacity(
+        opacity: onPressed == null ? 0.6 : 1,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [AppColors.gold300, AppColors.gold500],
+            ),
+            boxShadow: [
+              BoxShadow(color: AppColors.gold700.withValues(alpha: 0.35), blurRadius: 24, offset: const Offset(0, 12), spreadRadius: -10),
+            ],
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              borderRadius: radius,
+              onTap: onPressed,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.lg),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 52,
+                      height: 52,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(color: AppColors.navy900, borderRadius: BorderRadius.circular(AppRadius.lg)),
+                      child: const Icon(Icons.qr_code_scanner_rounded, color: AppColors.gold400, size: 28),
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Text(label, style: AppTypography.sectionTitle.copyWith(color: AppColors.navy950)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A hairline, "or", a hairline: between the scan and the typed code.
+class _OrDivider extends StatelessWidget {
+  const _OrDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+      child: Row(
+        children: [
+          const Expanded(child: Divider(height: 1, color: AppColors.slate200)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            child: Text('or', style: AppTypography.fine.copyWith(color: AppColors.textMuted)),
+          ),
+          const Expanded(child: Divider(height: 1, color: AppColors.slate200)),
         ],
       ),
     );
@@ -252,15 +328,15 @@ class _Result extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // The website's three states, in its words (verify.blade.php).
-    final (String headline, String line, Color fg, Color bg, IconData icon) = doc.revoked
+    final (String headline, String line, Color fg, Color bg, Color dot, IconData icon) = doc.revoked
         ? ('This document has been revoked and is no longer valid.', 'Reason: ${doc.revokedReason ?? 'Not stated.'}',
-            AppColors.rose700, AppColors.rose50, Icons.block_rounded)
+            AppColors.rose700, AppColors.rose50, AppColors.rose600, Icons.close_rounded)
         : doc.expired
         ? ('This document is genuine, but it has expired.',
             'It was issued by LGU Camalig, but its valid-until date has passed. Ask the office for a new one if needed.',
-            AppColors.amber700, AppColors.amber50, Icons.history_rounded)
+            AppColors.amber700, AppColors.amber50, AppColors.amber700, Icons.history_rounded)
         : ('This document is genuine and valid.', 'It was issued by LGU Camalig and has not been revoked.',
-            AppColors.emerald700, AppColors.emerald50, Icons.verified_rounded);
+            AppColors.emerald700, AppColors.emerald50, AppColors.emerald700, Icons.check_rounded);
     final rows = <(String, String)>[
       if (doc.title != null) ('Document', doc.title!),
       ('Control number', doc.controlNumber),
@@ -276,113 +352,170 @@ class _Result extends StatelessWidget {
     ];
     return Semantics(
       liveRegion: true,
-      child: AppCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(AppSpacing.md),
-              decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(AppRadius.md)),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(icon, color: fg),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Column(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // The verdict: a tinted card with a round icon.
+          Container(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(AppRadius.xl),
+              border: Border.all(color: dot),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: AppSizes.avatarMd,
+                  height: AppSizes.avatarMd,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
+                  child: Icon(icon, color: AppColors.surface, size: AppSizes.iconBase),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(headline, style: AppTypography.cardHeading.copyWith(color: fg)),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(line, style: AppTypography.helper.copyWith(color: AppColors.slate700)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          // What the record says, in a white card with hairlines.
+          AppCard(
+            padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.xs, AppSpacing.lg, AppSpacing.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var i = 0; i < rows.length; i++)
+                  Container(
+                    padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                    decoration: BoxDecoration(
+                      border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.slate100)),
+                    ),
+                    child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(headline, style: AppTypography.cardHeading.copyWith(color: fg)),
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(line, style: AppTypography.helper.copyWith(color: fg)),
+                        Expanded(child: Text(rows[i].$1, style: AppTypography.helper)),
+                        const SizedBox(width: AppSpacing.md),
+                        Flexible(
+                          flex: 2,
+                          child: Text(
+                            rows[i].$2,
+                            textAlign: TextAlign.right,
+                            style: AppTypography.bodyText.copyWith(fontWeight: FontWeight.w600, color: AppColors.navy900),
+                          ),
+                        ),
                       ],
                     ),
                   ),
+                if (doc.holder != null || doc.purpose != null) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(tr('ISSUED TO'), style: AppTypography.eyebrow.copyWith(color: AppColors.slate600)),
+                  const SizedBox(height: AppSpacing.xs),
+                  if (doc.holder != null)
+                    Text(doc.holder!, style: AppTypography.cardHeading.copyWith(color: AppColors.navy900)),
+                  if (doc.purpose != null) Text('Purpose: ${doc.purpose}', style: AppTypography.helper),
                 ],
-              ),
-            ),
-            if (doc.holder != null || doc.purpose != null) ...[
-              const SizedBox(height: AppSpacing.md),
-              Text(tr('ISSUED TO'), style: AppTypography.eyebrow.copyWith(color: AppColors.textMuted)),
-              if (doc.holder != null) Text(doc.holder!, style: AppTypography.cardHeading),
-              if (doc.purpose != null) Text('Purpose: ${doc.purpose}', style: AppTypography.helper),
-            ],
-            const SizedBox(height: AppSpacing.md),
-            // The main defence against a code copied from someone else's paper.
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(AppSpacing.md),
-              decoration: BoxDecoration(color: AppColors.amber50, borderRadius: BorderRadius.circular(AppRadius.md)),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+                if (!doc.checkedByCode) ...[
+                  const SizedBox(height: AppSpacing.sm),
                   Text(
-                    tr('Compare with the paper in your hands'),
-                    style: AppTypography.bodySmallMedium.copyWith(color: AppColors.amber700, fontWeight: FontWeight.w700),
+                    'For privacy, the name is not shown when only the control number is entered. To see who it was '
+                    'issued to, scan the QR code or enter the 12-character verification code beside it.',
+                    style: AppTypography.fine.copyWith(color: AppColors.textMuted),
                   ),
-                  const SizedBox(height: AppSpacing.xs),
-                  for (final line in const [
-                    'Is the name on the paper the same as here?',
-                    'Are the document type, control number and dates the same?',
-                    'If anything differs, do not accept the paper.',
-                  ])
-                    Text('• $line', style: AppTypography.helper.copyWith(color: AppColors.amber700)),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          // The main defence against a code copied from someone else's paper.
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  tr('Compare with the paper in your hands'),
+                  style: AppTypography.cardHeading.copyWith(color: AppColors.navy900),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                for (final (line, warn) in const [
+                  ('Is the name on the paper the same as here?', false),
+                  ('Are the document type, control number and dates the same?', false),
+                  ('If anything differs, do not accept the paper.', true),
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.sm),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          warn ? Icons.priority_high_rounded : Icons.check_rounded,
+                          size: AppSizes.iconSm,
+                          color: warn ? AppColors.rose600 : AppColors.emerald700,
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(child: Text(line, style: AppTypography.helper.copyWith(color: AppColors.slate700))),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: AppSpacing.md),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  decoration: BoxDecoration(color: AppColors.amber50, borderRadius: BorderRadius.circular(AppRadius.md)),
+                  child: Text(
                     "The QR or code may have been copied from someone else's document. Report it to the issuing office.",
                     style: AppTypography.fine.copyWith(color: AppColors.amber700),
                   ),
-                ],
-              ),
-            ),
-            if (!doc.checkedByCode) ...[
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                'For privacy, the name is not shown when only the control number is entered. To see who it was '
-                'issued to, scan the QR code or enter the 12-character verification code beside it.',
-                style: AppTypography.fine.copyWith(color: AppColors.textMuted),
-              ),
-            ],
-            const SizedBox(height: AppSpacing.md),
-            for (final (label, value) in rows)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(width: 120, child: Text(label, style: AppTypography.helper)),
-                    Expanded(
-                      child: Text(value, style: AppTypography.bodyText.copyWith(fontWeight: FontWeight.w600)),
-                    ),
-                  ],
                 ),
-              ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              'No other personal details (address, birth date) are shown here. The QR and verification code are '
-              'printed on the paper only.',
-              style: AppTypography.fine.copyWith(color: AppColors.textMuted),
+              ],
             ),
-            if (doc.contentSha256 != null)
-              Theme(
-                data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            'No other personal details (address, birth date) are shown here. The QR and verification code are '
+            'printed on the paper only.',
+            style: AppTypography.fine.copyWith(color: AppColors.textMuted),
+          ),
+          if (doc.contentSha256 != null) ...[
+            const SizedBox(height: AppSpacing.md),
+            AppCard(
+              padding: EdgeInsets.zero,
+              child: Theme(
+                data: Theme.of(context).copyWith(dividerColor: AppColors.clear),
                 child: ExpansionTile(
-                  tilePadding: EdgeInsets.zero,
-                  title: Text(tr('Technical details'), style: AppTypography.helper.copyWith(fontWeight: FontWeight.w600)),
+                  tilePadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                  childrenPadding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.lg),
+                  iconColor: AppColors.brand600,
+                  collapsedIconColor: AppColors.brand600,
+                  title: Text(
+                    tr('Technical details'),
+                    style: AppTypography.bodyText.copyWith(fontWeight: FontWeight.w600, color: AppColors.navy900),
+                  ),
                   children: [
-                    Align(
-                      alignment: Alignment.centerLeft,
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(AppSpacing.md),
+                      decoration: BoxDecoration(color: AppColors.slate100, borderRadius: BorderRadius.circular(AppRadius.md)),
                       child: SelectableText(
                         "SHA-256 of the document's content:\n${doc.contentSha256}",
-                        style: AppTypography.fine.copyWith(color: AppColors.textMuted),
+                        style: AppTypography.fine.copyWith(color: AppColors.slate700),
                       ),
                     ),
                   ],
                 ),
               ),
+            ),
           ],
-        ),
+        ],
       ),
     );
   }

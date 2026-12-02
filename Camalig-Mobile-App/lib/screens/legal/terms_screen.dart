@@ -7,6 +7,7 @@ import '../../theme/app_spacing.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/expandable_panel.dart';
+import '../../widgets/subpage_chrome.dart';
 
 import '../../l10n/tr.dart';
 /// Terms and Conditions: the ones the Municipality publishes for web and
@@ -42,12 +43,20 @@ class _TermsScreenState extends State<TermsScreen> {
   @override
   Widget build(BuildContext context) {
     final terms = _terms;
+    final dates = [
+      if (terms?.effectiveDate != null) 'Effective ${DateFormat('MMM d, yyyy').format(terms!.effectiveDate!)}',
+      if (terms?.lastUpdated != null) 'Last updated ${DateFormat('MMM d, yyyy').format(terms!.lastUpdated!.toLocal())}',
+    ];
     return Scaffold(
-      appBar: AppBar(title: const Text('Terms and Conditions')),
+      appBar: CamaligAppBar(
+        title: 'Terms and Conditions',
+        subtitle: tr('The rules for using Camalig Mobile.'),
+        bottom: dates.isEmpty ? null : _DatePills(dates),
+      ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.xxxl),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, AppSpacing.xxxl),
           children: [
             if (!_loaded)
               const Padding(
@@ -62,27 +71,15 @@ class _TermsScreenState extends State<TermsScreen> {
               const SizedBox(height: AppSpacing.md),
               AppButton(label: tr('Try again'), variant: AppButtonVariant.secondary, onPressed: _load),
             ] else ...[
-              Text(terms.title, style: AppTypography.sectionTitle),
-              if (terms.effectiveDate != null || terms.lastUpdated != null) ...[
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  [
-                    if (terms.effectiveDate != null) 'Effective ${DateFormat('MMM d, yyyy').format(terms.effectiveDate!)}',
-                    if (terms.lastUpdated != null)
-                      'Last updated ${DateFormat('MMM d, yyyy').format(terms.lastUpdated!.toLocal())}',
-                  ].join(' · '),
-                  style: const TextStyle(fontSize: AppTextSize.label, fontWeight: FontWeight.w600, color: AppColors.textMuted),
-                ),
-              ],
               if (terms.source == ContentSource.saved) ...[
-                const SizedBox(height: AppSpacing.xs),
-                const Text(
+                const _OfflineNote(
                   'Could not reach the server, so this is the copy saved on this phone. Pull down to try again.',
-                  style: AppTypography.helper,
                 ),
+                const SizedBox(height: AppSpacing.md),
               ],
+              Text(terms.title, style: AppTypography.sectionTitle.copyWith(color: AppColors.navy900)),
               if (terms.intro != null) ...[
-                const SizedBox(height: AppSpacing.lg),
+                const SizedBox(height: AppSpacing.md),
                 Text(terms.intro!, style: AppTypography.body),
               ],
               const SizedBox(height: AppSpacing.xl),
@@ -91,6 +88,71 @@ class _TermsScreenState extends State<TermsScreen> {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The dates, as small pills on the green header.
+class _DatePills extends StatelessWidget implements PreferredSizeWidget {
+  const _DatePills(this.dates);
+
+  final List<String> dates;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(36);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        // Scaled down, never scrolled, if a large text size makes them too
+        // wide: a second scrollable would confuse the page's own.
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Row(
+            children: [
+              for (var i = 0; i < dates.length; i++) ...[
+                if (i > 0) const SizedBox(width: AppSpacing.xs),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(AppRadius.full),
+                    border: Border.all(color: AppColors.surface.withValues(alpha: 0.2)),
+                  ),
+                  child: Text(dates[i], style: AppTypography.labelText.copyWith(color: AppColors.surface)),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Shown when the text is not the live one.
+class _OfflineNote extends StatelessWidget {
+  const _OfflineNote(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.md),
+      decoration: BoxDecoration(color: AppColors.gold50, borderRadius: BorderRadius.circular(AppRadius.lg)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.cloud_off_rounded, size: AppSizes.iconSm, color: AppColors.gold700),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(child: Text(text, style: AppTypography.helper.copyWith(color: AppColors.gold700))),
+        ],
       ),
     );
   }

@@ -8,8 +8,8 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/app_button.dart';
-import '../../widgets/app_card.dart';
 import '../../widgets/expandable_panel.dart';
+import '../../widgets/subpage_chrome.dart';
 import '../profile/data_requests_screen.dart';
 
 import '../../l10n/tr.dart';
@@ -56,76 +56,65 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
   Widget build(BuildContext context) {
     final policy = _policy;
     final signedIn = context.watch<CitizenSessionService>().isSignedIn;
-    final meta = [
+    final dates = [
       // As the website: when it took effect and when it was last changed.
       if (policy.effectiveDate != null) 'Effective ${DateFormat('MMM d, yyyy').format(policy.effectiveDate!)}',
       if (policy.lastUpdated != null) 'Last updated ${DateFormat('MMM d, yyyy').format(policy.lastUpdated!.toLocal())}',
-    ].join(' · ');
+    ];
     return Scaffold(
-      appBar: AppBar(
-        title: Text(tr('Privacy Policy')),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(52),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.xs),
-            child: Text(
-              'Learn how Camalig Mobile handles and protects your information.',
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: AppTextSize.label, color: AppColors.textMuted),
-            ),
-          ),
-        ),
+      appBar: CamaligAppBar(
+        title: tr('Privacy Policy'),
+        subtitle: 'Learn how Camalig Mobile handles and protects your information.',
+        bottom: dates.isEmpty ? null : _DatePills(dates),
       ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.xxxl),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, AppSpacing.xxxl),
           children: [
-            if (meta.isNotEmpty)
-              Text(
-                meta,
-                style: const TextStyle(
-                  fontSize: AppTextSize.label,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textMuted,
-                ),
-              ),
             if (_loaded && policy.source != ContentSource.live) ...[
-              const SizedBox(height: AppSpacing.xs),
-              Text(
+              _OfflineNote(
                 policy.source == ContentSource.saved
                     ? 'Could not reach the server, so this is the copy saved on this phone. Pull down to try again.'
                     : 'Could not reach the server, so this is the version included with the app. Pull down to try again.',
-                style: AppTypography.helper,
               ),
+              const SizedBox(height: AppSpacing.md),
             ],
-            if (policy.intro != null) ...[
-              const SizedBox(height: AppSpacing.lg),
-              Text(policy.intro!, style: AppTypography.body),
-            ],
-            const SizedBox(height: AppSpacing.xl),
-            for (final section in policy.sections)
-              ExpandablePanel(
-                title: section.heading,
-                child: Text(section.body, style: AppTypography.body),
-              ),
+            // What a resident can do comes first.
             if (signedIn) ...[
-              const SizedBox(height: AppSpacing.lg),
-              AppCard(
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                decoration: BoxDecoration(
+                  color: AppColors.brand50,
+                  borderRadius: BorderRadius.circular(AppRadius.xl),
+                  border: Border.all(color: AppColors.brand200),
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Text('Your privacy rights', style: AppTypography.cardHeading),
-                    const SizedBox(height: AppSpacing.xs),
-                    const Text(
-                      'Ask the Municipality to show, correct, delete or give you a copy of the information it holds about you.',
-                      style: AppTypography.helper,
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const ColorTile(icon: Icons.shield_rounded, colors: TileColors.forest, size: AppSizes.minTouchTarget, radius: 14),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Your privacy rights', style: AppTypography.cardHeading.copyWith(color: AppColors.navy900)),
+                              const SizedBox(height: AppSpacing.xs),
+                              Text(
+                                'Ask the Municipality to show, correct, delete or give you a copy of the information it holds about you.',
+                                style: AppTypography.helper.copyWith(color: AppColors.slate700),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: AppSpacing.md),
                     AppButton(
                       label: 'Make a Data Request',
-                      variant: AppButtonVariant.secondary,
                       fullWidth: true,
                       onPressed: () =>
                           Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DataRequestsScreen())),
@@ -133,9 +122,84 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
                   ],
                 ),
               ),
+              const SizedBox(height: AppSpacing.lg),
             ],
+            if (policy.intro != null) ...[
+              Text(policy.intro!, style: AppTypography.body),
+              const SizedBox(height: AppSpacing.xl),
+            ],
+            for (final section in policy.sections)
+              ExpandablePanel(
+                title: section.heading,
+                child: Text(section.body, style: AppTypography.body),
+              ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The dates, as small pills on the green header.
+class _DatePills extends StatelessWidget implements PreferredSizeWidget {
+  const _DatePills(this.dates);
+
+  final List<String> dates;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(36);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        // Scaled down, never scrolled, if a large text size makes them too
+        // wide: a second scrollable would confuse the page's own.
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Row(
+            children: [
+              for (var i = 0; i < dates.length; i++) ...[
+                if (i > 0) const SizedBox(width: AppSpacing.xs),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(AppRadius.full),
+                    border: Border.all(color: AppColors.surface.withValues(alpha: 0.2)),
+                  ),
+                  child: Text(dates[i], style: AppTypography.labelText.copyWith(color: AppColors.surface)),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Shown when the text is not the live one.
+class _OfflineNote extends StatelessWidget {
+  const _OfflineNote(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.md),
+      decoration: BoxDecoration(color: AppColors.gold50, borderRadius: BorderRadius.circular(AppRadius.lg)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.cloud_off_rounded, size: AppSizes.iconSm, color: AppColors.gold700),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(child: Text(text, style: AppTypography.helper.copyWith(color: AppColors.gold700))),
+        ],
       ),
     );
   }
