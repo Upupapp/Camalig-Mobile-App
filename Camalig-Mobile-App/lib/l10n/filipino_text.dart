@@ -235,7 +235,6 @@ const Map<String, String> filipinoText = {
   'Household Information': 'Impormasyon ng Household',
   'Household List for Evacuation': 'Listahan ng Sambahayan para sa Paglikas',
   'Household monthly income': 'Buwanang kita ng sambahayan',
-  'How can we help you today?': 'Paano ka namin matutulungan ngayon?',
   'How serious is it?': 'Gaano kalala?',
   'How to pay': 'Paano magbayad',
   'How was the service?': 'Kumusta ang serbisyo?',

@@ -1,4 +1,5 @@
 import '../../utils/barangay_name.dart';
+import '../../utils/camalig_seal.dart';
 import 'package:flutter/material.dart';
 import '../../utils/app_image.dart';
 import 'package:provider/provider.dart';
@@ -51,16 +52,9 @@ class PostCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                const CircleAvatar(
-                  radius: 19,
-                  backgroundColor: AppColors.gold50,
-                  child: Text(
-                    'LGU',
-                    style: TextStyle(fontSize: AppTextSize.label, fontWeight: FontWeight.w700, color: AppColors.gold700),
-                  ),
-                ),
+                const _SealAvatar(),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Column(
@@ -90,9 +84,26 @@ class PostCard extends StatelessWidget {
                     ],
                   ),
                 ),
+                // The category as a small label (2026-12-02 redesign), in
+                // capitals as the feed's other eyebrows are.
+                if (post.category case final category?) ...[
+                  const SizedBox(width: AppSpacing.sm),
+                  Flexible(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
+                      decoration: BoxDecoration(color: AppColors.brand50, borderRadius: BorderRadius.circular(AppRadius.full)),
+                      child: Text(
+                        category.toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.eyebrow.copyWith(color: AppColors.brand700),
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
-            const SizedBox(height: AppSpacing.sm),
+            const SizedBox(height: AppSpacing.md),
             if (_headline(post) case final headline?) ...[
               Text(headline, style: AppTypography.cardHeading),
               if (_bodyAfterHeadline(post).isNotEmpty) const SizedBox(height: AppSpacing.xs),
@@ -369,6 +380,46 @@ class _PostEventRow extends StatelessWidget {
               ),
               const Icon(Icons.chevron_right_rounded, color: AppColors.brand600),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The municipal seal in a gold ring: whose post this is, at a glance
+/// (2026-12-02 redesign; "LGU" in a circle before). "LGU" stays as the
+/// fallback when the seal cannot load.
+class _SealAvatar extends StatelessWidget {
+  const _SealAvatar();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 40,
+      height: 40,
+      padding: const EdgeInsets.all(2),
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppColors.gold300, AppColors.gold600],
+        ),
+      ),
+      child: ClipOval(
+        child: ColoredBox(
+          color: AppColors.surface,
+          child: Image.asset(
+            camaligSealAsset,
+            fit: BoxFit.cover,
+            excludeFromSemantics: true,
+            errorBuilder: (context, error, stackTrace) => const Center(
+              child: Text(
+                'LGU',
+                style: TextStyle(fontSize: AppTextSize.label, fontWeight: FontWeight.w700, color: AppColors.gold700),
+              ),
+            ),
           ),
         ),
       ),

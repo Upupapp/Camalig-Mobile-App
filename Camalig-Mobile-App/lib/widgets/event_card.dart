@@ -68,10 +68,34 @@ class EventCard extends StatelessWidget {
                   : Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (!compact) EventPoster(event: event),
+                  // The full card (2026-12-02 redesign): the day and month
+                  // and the category ride on the poster, so the title below
+                  // has the whole width.
+                  if (!compact)
+                    Stack(
+                      children: [
+                        EventPoster(event: event),
+                        if (event.startsAt != null)
+                          Positioned(left: AppSpacing.md, top: AppSpacing.md, child: EventDateBlock(at: event.startsAt!, onPoster: true)),
+                        if (event.category != null)
+                          Positioned(
+                            right: AppSpacing.md,
+                            top: AppSpacing.md,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 160),
+                              child: _PosterChip(event.category!),
+                            ),
+                          ),
+                      ],
+                    ),
                   Padding(
                     padding: EdgeInsets.fromLTRB(2, compact ? 0 : AppSpacing.md, 2, AppSpacing.sm),
-                    child: EventTitleRow(event: event),
+                    child: compact
+                        ? EventTitleRow(event: event)
+                        : Text(
+                            event.title,
+                            style: const TextStyle(fontSize: AppTextSize.card, fontWeight: FontWeight.w600, height: 1.4, color: AppColors.textPrimary),
+                          ),
                   ),
                   EventMeta(event: event),
                   if (event.description != null && !compact)
@@ -92,19 +116,25 @@ class EventCard extends StatelessWidget {
 /// The day and month on a gold-tinted tile, at the head of Home's compact
 /// event card.
 class EventDateBlock extends StatelessWidget {
-  const EventDateBlock({super.key, required this.at});
+  const EventDateBlock({super.key, required this.at, this.onPoster = false});
 
   final DateTime at;
+
+  /// White and lifted, over an event's poster.
+  final bool onPoster;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: 52,
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      padding: EdgeInsets.symmetric(vertical: onPoster ? AppSpacing.xs + 2 : AppSpacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.gold50,
+        color: onPoster ? AppColors.surface.withValues(alpha: 0.95) : AppColors.gold50,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.gold100),
+        border: onPoster ? null : Border.all(color: AppColors.gold100),
+        boxShadow: onPoster
+            ? [BoxShadow(color: AppColors.navy900.withValues(alpha: 0.3), blurRadius: 14, offset: const Offset(0, 6), spreadRadius: -4)]
+            : null,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -314,3 +344,28 @@ class EventMeta extends StatelessWidget {
 /// for one barangay only.
 String _place(EventItem event) =>
     [event.venue.trim(), if (event.barangay != null) brgyLabel(event.barangay!)].where((s) => s.isNotEmpty).join(' · ');
+
+/// The category on a poster's corner: white and lifted, so it reads on any
+/// photo.
+class _PosterChip extends StatelessWidget {
+  const _PosterChip(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs),
+      decoration: BoxDecoration(
+        color: AppColors.surface.withValues(alpha: 0.95),
+        borderRadius: BorderRadius.circular(AppRadius.full),
+      ),
+      child: Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: AppTextSize.fine, fontWeight: FontWeight.w700, letterSpacing: 0.2, color: AppColors.brand600),
+      ),
+    );
+  }
+}

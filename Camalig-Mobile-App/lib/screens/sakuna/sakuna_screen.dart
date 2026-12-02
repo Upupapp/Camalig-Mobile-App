@@ -126,81 +126,56 @@ class _SakunaScreenState extends State<SakunaScreen> {
           ),
           children: [
             // Dials 911 on tap: in a life-threatening emergency, the banner that
-            // says "call 911" should be the fastest way to do it.
-            Semantics(
-              button: true,
-              label: 'Call 911. In a life-threatening emergency, call 911.',
-              excludeSemantics: true,
-              child: Material(
-                color: AppColors.rose600,
-                borderRadius: BorderRadius.circular(AppRadius.lg),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(AppRadius.lg),
-                  onTap: () => launchUrl(Uri.parse('tel:911')),
-                  child: Padding(
-                    padding: EdgeInsets.all(AppSpacing.lg),
-                    child: Row(
-                      children: [
-                        Icon(Icons.warning_amber_rounded, color: Colors.white, size: 22),
-                        SizedBox(width: AppSpacing.md),
-                        Expanded(
-                          // The website's two lines, in the chosen language.
-                          child: Text(
-                            '${tr('In a life-threatening emergency, call 911.')} '
-                            '${tr('Or call one of the hotlines below.')}',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: AppTextSize.helper,
-                              fontWeight: FontWeight.w600,
-                              height: 1.3,
-                            ),
-                          ),
-                        ),
-                        SizedBox(width: AppSpacing.sm),
-                        Icon(Icons.call_rounded, color: Colors.white, size: AppSizes.iconBase),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
+            // says "call 911" should be the fastest way to do it. The largest
+            // thing on the tab since the 2026-12-02 redesign.
+            const _Call911Card(),
             const SizedBox(height: AppSpacing.sectionGap),
+            // Alerts stay above the actions: a published alert is the first
+            // thing on the tab after 911.
             _AlertsSection(key: ValueKey('alerts-$_generation')),
             const SizedBox(height: AppSpacing.sectionGap),
             // Reporting an incident has no dependency on the hotlines/centers
             // fetch below -- it must stay reachable even if that fetch fails,
             // so it renders unconditionally rather than living inside the
-            // AsyncStateView gate.
-            AppButton(
-              label: tr('Report an Incident'),
-              icon: Icons.report_outlined,
-              variant: AppButtonVariant.danger,
-              fullWidth: true,
-              size: AppButtonSize.lg,
-              onPressed: () => requireAccountForBalita(
-                context,
-                'Reporting an incident',
-                // Open to unverified citizens (the backend's own rule); a guest
-                // is asked to sign in instead of meeting a refused request.
-                minLevel: AccessLevel.unverified,
-                () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const _IncidentReportsPage()),
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.itemGap),
-            // The family's own stays and relief, confirming an item came, and
-            // a household list kept ready (2026-10-27, Phase 3).
-            AppButton(
-              label: tr('My Shelter and Relief'),
-              icon: Icons.family_restroom_rounded,
-              variant: AppButtonVariant.secondary,
-              fullWidth: true,
-              onPressed: () => requireAccountForBalita(
-                context,
-                'Your shelter and relief records',
-                minLevel: AccessLevel.unverified,
-                () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MyShelterScreen())),
+            // AsyncStateView gate. Side by side with the family's own stays
+            // and relief (2026-10-27, Phase 3) since the 2026-12-02 redesign.
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: _ActionTile(
+                      label: tr('Report an Incident'),
+                      detail: tr('Tell the MDRRMO what is happening'),
+                      icon: Icons.report_rounded,
+                      danger: true,
+                      onTap: () => requireAccountForBalita(
+                        context,
+                        'Reporting an incident',
+                        // Open to unverified citizens (the backend's own rule); a guest
+                        // is asked to sign in instead of meeting a refused request.
+                        minLevel: AccessLevel.unverified,
+                        () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const _IncidentReportsPage()),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.itemGap),
+                  Expanded(
+                    child: _ActionTile(
+                      label: tr('My Shelter and Relief'),
+                      detail: tr("Your family's stays and relief items"),
+                      icon: Icons.family_restroom_rounded,
+                      onTap: () => requireAccountForBalita(
+                        context,
+                        'Your shelter and relief records',
+                        minLevel: AccessLevel.unverified,
+                        () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MyShelterScreen())),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: AppSpacing.xxl),
@@ -213,21 +188,27 @@ class _SakunaScreenState extends State<SakunaScreen> {
               builder: (context, data, reload) => Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(tr('Emergency Hotlines'), style: AppTypography.subsectionLabel),
+                  _SectionTitle(tr('Emergency Hotlines'), icon: Icons.call_rounded, color: AppColors.rose600),
                   const SizedBox(height: AppSpacing.md),
                   if (data.hotlines.isEmpty)
                     Padding(
                       padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
                       child: Text(tr('No hotlines listed yet.'), style: TextStyle(color: AppColors.textMuted)),
+                    )
+                  else
+                    // One card, a row per hotline (2026-12-02 redesign).
+                    AppCard(
+                      padding: EdgeInsets.zero,
+                      child: Column(
+                        children: [
+                          for (var i = 0; i < data.hotlines.length; i++) ...[
+                            if (i > 0) const Divider(height: 1, color: AppColors.slate100),
+                            _HotlineTile(office: data.hotlines[i].$1, contact: data.hotlines[i].$2, position: data.hotlines[i].$3),
+                          ],
+                        ],
+                      ),
                     ),
-                  ...data.hotlines.map(
-                    (h) => Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.itemGap),
-                      child: _HotlineTile(office: h.$1, contact: h.$2, position: h.$3),
-                    ),
-                  ),
-                  // The last tile's own 12, plus 12: a section's 24.
-                  const SizedBox(height: AppSpacing.md),
+                  const SizedBox(height: AppSpacing.sectionGap),
                   _EvacuationCentersSection(
                     centers: data.centers,
                     mine: context.watch<CitizenSessionService>().account?.barangay,
@@ -421,7 +402,7 @@ class _EvacuationCentersSectionState extends State<_EvacuationCentersSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(tr('Evacuation Centers'), style: AppTypography.subsectionLabel),
+        _SectionTitle(tr('Evacuation Centers'), icon: Icons.night_shelter_rounded, color: AppColors.brand600),
         const SizedBox(height: AppSpacing.md),
         if (widget.centers.isEmpty)
           Padding(
@@ -719,10 +700,10 @@ class _CentreCard extends StatelessWidget {
       child: Row(
         children: [
           Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(color: AppColors.brand50, borderRadius: BorderRadius.circular(AppRadius.sm)),
-            child: const Icon(Icons.home_work_outlined, size: 17, color: AppColors.brand600),
+            width: AppSizes.avatarMd,
+            height: AppSizes.avatarMd,
+            decoration: BoxDecoration(color: AppColors.brand50, borderRadius: BorderRadius.circular(AppRadius.md)),
+            child: const Icon(Icons.night_shelter_rounded, size: AppSizes.iconBase, color: AppColors.brand600),
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
@@ -766,6 +747,22 @@ class _CentreCard extends StatelessWidget {
                   ].join(' · '),
                   style: AppTypography.helper,
                 ),
+                // How full it is, drawn as well as said (2026-12-02 redesign);
+                // only from a live headcount, never guessed.
+                if (c.hasLiveCapacityData && c.totalCapacity > 0) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  ExcludeSemantics(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(AppRadius.full),
+                      child: LinearProgressIndicator(
+                        value: (c.currentOccupancy! / c.totalCapacity).clamp(0.0, 1.0).toDouble(),
+                        minHeight: 6,
+                        backgroundColor: AppColors.slate100,
+                        color: c.occupancyWarning != null ? AppColors.amber500 : AppColors.emerald500,
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -799,41 +796,63 @@ class _HotlineTile extends StatelessWidget {
       button: uri != null,
       label: [uri == null ? office : 'Call $office', ?position, contact].join(', '),
       excludeSemantics: true,
-      child: AppCard(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
+      child: InkWell(
         onTap: uri == null ? null : () => launchUrl(uri),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    office,
-                    style: AppTypography.bodyText.copyWith(fontWeight: FontWeight.w600, color: AppColors.textPrimary),
-                  ),
-                  if (position != null) Text(position!, style: AppTypography.helper),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    contact,
-                    style: AppTypography.bodyText.copyWith(fontWeight: FontWeight.w600, color: AppColors.rose700),
-                  ),
-                ],
-              ),
-            ),
-            if (uri != null) ...[
-              const SizedBox(width: AppSpacing.md),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
+          child: Row(
+            children: [
+              // The office's initials on a soft tile: rows read apart at a
+              // glance.
               Container(
-                width: AppSizes.minTouchTarget,
-                height: AppSizes.minTouchTarget,
-                decoration: const BoxDecoration(color: AppColors.rose50, shape: BoxShape.circle),
-                child: const Icon(Icons.call_rounded, size: AppSizes.iconBase, color: AppColors.rose600),
+                width: AppSizes.avatarMd,
+                height: AppSizes.avatarMd,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: AppColors.brand50, borderRadius: BorderRadius.circular(AppRadius.md)),
+                child: Text(
+                  _initials(office),
+                  style: AppTypography.helper.copyWith(fontWeight: FontWeight.w700, color: AppColors.brand700),
+                ),
               ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      office,
+                      style: AppTypography.bodyText.copyWith(fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                    ),
+                    if (position != null) Text(position!, style: AppTypography.helper),
+                    const SizedBox(height: 2),
+                    Text(
+                      contact,
+                      style: AppTypography.helper.copyWith(fontWeight: FontWeight.w600, color: AppColors.rose700),
+                    ),
+                  ],
+                ),
+              ),
+              if (uri != null) ...[
+                const SizedBox(width: AppSpacing.md),
+                Container(
+                  width: AppSizes.minTouchTarget,
+                  height: AppSizes.minTouchTarget,
+                  decoration: const BoxDecoration(color: AppColors.rose600, shape: BoxShape.circle),
+                  child: const Icon(Icons.call_rounded, size: AppSizes.iconBase, color: AppColors.surface),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
+  }
+
+  /// "Camalig Police Station" -> "CP".
+  static String _initials(String office) {
+    final words = office.split(RegExp(r'\s+')).where((w) => w.isNotEmpty && w[0].toUpperCase() == w[0] && RegExp(r'[A-Za-z]').hasMatch(w[0]));
+    final letters = words.take(2).map((w) => w[0]).join();
+    return letters.isEmpty ? office.substring(0, 1).toUpperCase() : letters;
   }
 }
 
@@ -910,7 +929,7 @@ class _AlertsSectionState extends State<_AlertsSection> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(tr('Active Alerts'), style: AppTypography.subsectionLabel),
+            _SectionTitle(tr('Active Alerts'), icon: Icons.campaign_rounded, color: AppColors.rose600),
             const SizedBox(height: AppSpacing.md),
             // 12 between alerts and none after the last: the section gap
             // below is the same with alerts or without.
@@ -1022,4 +1041,146 @@ class _Tag extends StatelessWidget {
     decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(AppRadius.full)),
     child: Text(text, style: AppTypography.fine.copyWith(color: foreground, fontWeight: FontWeight.w700)),
   );
+}
+
+/// The tab's first and largest thing: call 911. The whole card dials.
+class _Call911Card extends StatelessWidget {
+  const _Call911Card();
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Call 911. In a life-threatening emergency, call 911.',
+      excludeSemantics: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [AppColors.rose500, AppColors.rose600, AppColors.rose700],
+            stops: [0, 0.45, 1],
+          ),
+          boxShadow: [BoxShadow(color: AppColors.rose700.withValues(alpha: 0.45), blurRadius: 28, offset: const Offset(0, 14), spreadRadius: -10)],
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(24),
+            onTap: () => launchUrl(Uri.parse('tel:911')),
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.xl),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          tr('Life-threatening emergency').toUpperCase(),
+                          style: AppTypography.eyebrow.copyWith(color: AppColors.surface),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(tr('Call 911'), style: AppTypography.displayTitle.copyWith(color: AppColors.surface)),
+                        const SizedBox(height: AppSpacing.xs),
+                        // The website's two lines, in the chosen language.
+                        Text(
+                          '${tr('In a life-threatening emergency, call 911.')} '
+                          '${tr('Or call one of the hotlines below.')}',
+                          style: AppTypography.helper.copyWith(color: AppColors.surface, fontWeight: FontWeight.w600),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.lg),
+                  Container(
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.surface,
+                      border: Border.all(color: AppColors.surface.withValues(alpha: 0.25), width: 8, strokeAlign: BorderSide.strokeAlignOutside),
+                    ),
+                    child: const Icon(Icons.call_rounded, color: AppColors.rose600, size: 28),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One of the two actions under the alerts: a tinted tile with its icon,
+/// what it is, and a line on what it is for.
+class _ActionTile extends StatelessWidget {
+  const _ActionTile({required this.label, required this.detail, required this.icon, required this.onTap, this.danger = false});
+
+  final String label;
+  final String detail;
+  final IconData icon;
+  final VoidCallback onTap;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: danger ? AppColors.rose50 : AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        side: BorderSide(color: danger ? AppColors.rose500.withValues(alpha: 0.35) : AppColors.slate200),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: AppSizes.minTouchTarget,
+                height: AppSizes.minTouchTarget,
+                decoration: BoxDecoration(
+                  color: danger ? AppColors.rose600 : AppColors.navy900,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(icon, size: AppSizes.iconBase + 2, color: danger ? AppColors.surface : AppColors.gold400),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                label,
+                style: AppTypography.bodyText.copyWith(fontWeight: FontWeight.w700, color: danger ? AppColors.rose700 : AppColors.textPrimary),
+              ),
+              const SizedBox(height: 2),
+              Text(detail, style: AppTypography.labelText.copyWith(color: AppColors.slate600, fontWeight: FontWeight.w400)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A section's heading with a small icon before it.
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.text, {required this.icon, required this.color});
+
+  final String text;
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(icon, size: AppSizes.iconSm + 2, color: color),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(child: Text(text, style: AppTypography.cardHeading.copyWith(fontWeight: FontWeight.w700))),
+      ],
+    );
+  }
 }

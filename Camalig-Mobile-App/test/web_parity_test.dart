@@ -345,8 +345,11 @@ void main() {
     await tester.tap(find.text('10'));
     await tester.pumpAndSettle();
     expect(find.text('Synthetic fiesta'), findsOneWidget);
-    await tester.tap(find.text('Brgy. Ligban only'));
+    // A pin at the end of the tab row since the 2026-12-02 redesign; its
+    // tooltip and label say what it does, and a chip names the filter once on.
+    await tester.tap(find.byTooltip('Brgy. Ligban only'));
     await tester.pumpAndSettle();
+    expect(find.text('Brgy. Ligban only'), findsOneWidget, reason: 'the filter is said in words while it is on');
     expect(find.text('Synthetic fiesta'), findsNothing, reason: "Another barangay's event drops out.");
     expect(find.text('Synthetic clean-up'), findsNothing,
         reason: 'Only the barangay\'s own, as the website\'s "Barangay only" (2026-10-26).');

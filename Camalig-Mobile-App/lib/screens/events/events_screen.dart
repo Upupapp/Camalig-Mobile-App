@@ -13,9 +13,11 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/app_card.dart';
 import '../../widgets/camalig_art.dart';
 
 import '../../l10n/tr.dart';
+
 /// Events — previously a segmented sub-tab inside Balita
 /// (`BalitaScreen`'s `_EventsList`), promoted to its own bottom-nav
 /// destination now that the navbar is Home / Balita / + / Events /
@@ -35,8 +37,7 @@ class EventsScreen extends StatelessWidget {
     return Scaffold(
       // Clear, over RootShell's GlassBackdrop: the glass cards show its colour.
       backgroundColor: AppColors.clear,
-      appBar: AppBar(
-        leading: const ShellMenuButton(),title: Text(tr('Events')), actions: const [AlertsAction()]),
+      appBar: AppBar(leading: const ShellMenuButton(), title: Text(tr('Events')), actions: const [AlertsAction()]),
       body: AsyncStateView<List<EventItem>>(
         // Live (2026-11-15): the server counts events under Balita.
         liveTopics: const {'balita'},
@@ -63,10 +64,12 @@ class EventsScreen extends StatelessWidget {
           // A row with no key (none should come) keeps the phone's own rule.
           final coming = JsonRead.rows(reads[0], EventItem.fromApi).where((e) => e.key != null || !e.isPast(now)).toList();
           final listed = {for (final e in coming) ?e.key};
-          return EventItem.inCalendarOrder([
-            ...coming,
-            ...JsonRead.rows(reads[1], EventItem.fromApi).where((e) => e.key == null ? e.isPast(now) : !listed.contains(e.key)),
-          ].where((e) => e.title.isNotEmpty));
+          return EventItem.inCalendarOrder(
+            [
+              ...coming,
+              ...JsonRead.rows(reads[1], EventItem.fromApi).where((e) => e.key == null ? e.isPast(now) : !listed.contains(e.key)),
+            ].where((e) => e.title.isNotEmpty),
+          );
         },
         builder: (context, events, reload) => _EventsBody(events: events, reload: reload),
       ),
@@ -113,61 +116,113 @@ class _EventsBodyState extends State<_EventsBody> {
       for (final e in events)
         if (e.isPast(now) == (_period == _Period.past)) e,
     ];
-    return RefreshIndicator(
-      onRefresh: () async => widget.reload(),
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(
-          AppSpacing.lg,
-          AppSpacing.sm,
-          AppSpacing.lg,
-          AppSpacing.xxl + MediaQuery.paddingOf(context).bottom,
-        ),
+    final mineLabel = home == null ? null : '${brgyLabel(home)} only';
+    // 2026-12-02 redesign: one slim white row under the app bar - the three
+    // periods as underlined tabs, and "my barangay only" as a pin at its end
+    // - that stays put while the events scroll.
+    final header = Material(
+      color: AppColors.surface,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: [
-              for (final p in _Period.values)
-                _PeriodPill(
-                  label: switch (p) {
-                    _Period.upcoming => 'Upcoming',
-                    _Period.past => 'Past',
-                    _Period.calendar => 'Calendar',
-                  },
-                  selected: _period == p,
-                  onTap: () => setState(() => _period = p),
+          Padding(
+            padding: const EdgeInsets.only(left: AppSpacing.lg, right: AppSpacing.xs),
+            child: Row(
+              children: [
+                // Scrolls sideways rather than overflow on a narrow phone
+                // or at a large text size.
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final p in _Period.values)
+                          _PeriodTab(
+                            label: switch (p) {
+                              _Period.upcoming => 'Upcoming',
+                              _Period.past => 'Past',
+                              _Period.calendar => 'Calendar',
+                            },
+                            selected: _period == p,
+                            onTap: () => setState(() => _period = p),
+                          ),
+                      ],
+                    ),
+                  ),
                 ),
-            ],
-          ),
-          if (home != null) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: FilterChip(
-                label: Text('${brgyLabel(home)} only'),
-                selected: _mine,
-                onSelected: (v) => setState(() => _mine = v),
-              ),
+                if (mineLabel != null)
+                  Semantics(
+                    toggled: _mine,
+                    child: IconButton(
+                      tooltip: mineLabel,
+                      onPressed: () => setState(() => _mine = !_mine),
+                      style: IconButton.styleFrom(
+                        backgroundColor: _mine ? AppColors.navy900 : AppColors.surface,
+                        side: BorderSide(color: _mine ? AppColors.navy900 : AppColors.slate200),
+                      ),
+                      icon: Icon(Icons.place_rounded, size: AppSizes.iconBase, color: _mine ? AppColors.gold400 : AppColors.brand600),
+                    ),
+                  ),
+              ],
             ),
-          ],
-          const SizedBox(height: AppSpacing.lg),
-          if (_period == _Period.calendar)
-            _MonthCalendar(events: events)
-          else if (list.isEmpty)
-            EmptyState(
-              glyph: ClayGlyph.calendar,
-              title: 'No ${_period == _Period.upcoming ? 'upcoming' : 'past'} events right now.',
-              description: 'Municipal and barangay events appear here as they are announced.',
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxl, horizontal: AppSpacing.lg),
-            )
-          else
-            for (var i = 0; i < list.length; i++) ...[
-              if (i > 0) const SizedBox(height: AppSpacing.itemGap),
-              EventCard(event: list[i]),
-            ],
+          ),
+          const Divider(height: 1, color: AppColors.slate200),
         ],
       ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        header,
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: () async => widget.reload(),
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.md,
+                AppSpacing.lg,
+                AppSpacing.xxl + MediaQuery.paddingOf(context).bottom,
+              ),
+              children: [
+                // The barangay filter, said in words while it is on, with
+                // a way to clear it.
+                if (_mine && mineLabel != null) ...[
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: InputChip(
+                      label: Text(mineLabel),
+                      labelStyle: AppTypography.labelText.copyWith(color: AppColors.surface),
+                      backgroundColor: AppColors.navy900,
+                      side: BorderSide.none,
+                      shape: const StadiumBorder(),
+                      deleteIcon: const Icon(Icons.close_rounded, size: AppSizes.iconSm, color: AppColors.surface),
+                      deleteButtonTooltipMessage: 'Show all barangays',
+                      onDeleted: () => setState(() => _mine = false),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                ],
+                if (_period == _Period.calendar)
+                  _MonthCalendar(events: events)
+                else if (list.isEmpty)
+                  EmptyState(
+                    glyph: ClayGlyph.calendar,
+                    title: 'No ${_period == _Period.upcoming ? 'upcoming' : 'past'} events right now.',
+                    description: 'Municipal and barangay events appear here as they are announced.',
+                    padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxl, horizontal: AppSpacing.lg),
+                  )
+                else
+                  for (var i = 0; i < list.length; i++) ...[
+                    if (i > 0) const SizedBox(height: AppSpacing.itemGap),
+                    EventCard(event: list[i]),
+                  ],
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -212,44 +267,40 @@ class _MonthCalendarState extends State<_MonthCalendar> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            IconButton(
-              tooltip: 'Previous month',
-              onPressed: () => _shift(-1),
-              icon: const Icon(Icons.chevron_left_rounded),
-            ),
-            Expanded(
-              child: Text(
-                DateFormat('MMMM yyyy').format(first),
-                textAlign: TextAlign.center,
-                style: AppTypography.cardHeading,
+        AppCard(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  IconButton(tooltip: 'Previous month', onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_left_rounded)),
+                  Expanded(
+                    child: Text(DateFormat('MMMM yyyy').format(first), textAlign: TextAlign.center, style: AppTypography.cardHeading),
+                  ),
+                  IconButton(tooltip: 'Next month', onPressed: () => _shift(1), icon: const Icon(Icons.chevron_right_rounded)),
+                ],
               ),
-            ),
-            IconButton(
-              tooltip: 'Next month',
-              onPressed: () => _shift(1),
-              icon: const Icon(Icons.chevron_right_rounded),
-            ),
-          ],
-        ),
-        Row(
-          children: [
-            for (final d in const ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'])
-              Expanded(
-                child: Text(d, textAlign: TextAlign.center, style: AppTypography.fine),
+              Row(
+                children: [
+                  for (final d in const ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'])
+                    Expanded(
+                      child: Text(d, textAlign: TextAlign.center, style: AppTypography.fine),
+                    ),
+                ],
               ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        GridView.count(
-          crossAxisCount: 7,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          children: [
-            for (var i = 0; i < lead; i++) const SizedBox.shrink(),
-            for (var d = 1; d <= days; d++) _dayCell(DateTime(first.year, first.month, d), today),
-          ],
+              const SizedBox(height: AppSpacing.xs),
+              GridView.count(
+                crossAxisCount: 7,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                children: [
+                  for (var i = 0; i < lead; i++) const SizedBox.shrink(),
+                  for (var d = 1; d <= days; d++) _dayCell(DateTime(first.year, first.month, d), today),
+                ],
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: AppSpacing.lg),
         Text(DateFormat('EEEE, MMMM d').format(_day), style: AppTypography.subsectionLabel),
@@ -311,12 +362,10 @@ class _MonthCalendarState extends State<_MonthCalendar> {
   }
 }
 
-/// PAAIPE `.filter-pills` button: 44pt tall, pill-shaped. Chosen: a raised
-/// navy pill with white text and a gold dot (2026-10 refinement), the same
-/// navy-for-selected as SegmentedTabs; not chosen: plain white with a slate
-/// hairline, so the difference is plain without colour alone.
-class _PeriodPill extends StatelessWidget {
-  const _PeriodPill({required this.label, required this.selected, required this.onTap});
+/// One period tab (2026-12-02 redesign): plain text, underlined in gold and
+/// bold when chosen, so the choice shows in more than colour. 44 pt tall.
+class _PeriodTab extends StatelessWidget {
+  const _PeriodTab({required this.label, required this.selected, required this.onTap});
 
   final String label;
   final bool selected;
@@ -327,50 +376,21 @@ class _PeriodPill extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        decoration: ShapeDecoration(
-          shape: StadiumBorder(side: BorderSide(color: selected ? AppColors.navy800 : AppColors.slate200)),
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: selected ? const [AppColors.navy700, AppColors.navy900] : const [AppColors.surface, AppColors.surface],
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: AppSizes.minTouchTarget),
+          margin: const EdgeInsets.only(right: AppSpacing.xl),
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: selected ? AppColors.gold500 : AppColors.clear, width: 3)),
           ),
-          shadows: selected
-              ? [BoxShadow(color: AppColors.navy900.withValues(alpha: 0.28), blurRadius: 12, offset: const Offset(0, 5), spreadRadius: -3)]
-              : [BoxShadow(color: AppColors.navy900.withValues(alpha: 0.05), blurRadius: 3, offset: const Offset(0, 1))],
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            customBorder: const StadiumBorder(),
-            onTap: onTap,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: AppSizes.minTouchTarget),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg + 2),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (selected) ...[
-                      Container(
-                        width: 7,
-                        height: 7,
-                        decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.gold400),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                    ],
-                    Text(
-                      label,
-                      style: TextStyle(
-                        fontSize: AppTextSize.helper,
-                        fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                        color: selected ? AppColors.surface : AppColors.navy700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+          child: Text(
+            label,
+            style: AppTypography.bodyText.copyWith(
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+              color: selected ? AppColors.textPrimary : AppColors.textMuted,
             ),
           ),
         ),
