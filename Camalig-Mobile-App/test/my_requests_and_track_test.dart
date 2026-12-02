@@ -32,7 +32,6 @@ import 'package:camalig_mobile/services/mock_catalog.dart';
 import 'package:camalig_mobile/services/requests_service.dart';
 import 'package:camalig_mobile/theme/app_colors.dart';
 import 'package:camalig_mobile/widgets/app_button.dart';
-import 'package:camalig_mobile/widgets/segmented_tabs.dart';
 
 import 'support/dokyu_tulong_fixtures.dart';
 import 'support/fake_api.dart';
@@ -109,12 +108,12 @@ void main() {
       expect(find.text('Barangay Clearance'), findsOneWidget);
       expect(find.text('Medical Assistance (AICS)'), findsOneWidget);
 
-      await tester.tap(find.descendant(of: find.byType(SegmentedTabs), matching: find.text('Dokyu')));
+      await tester.tap(find.descendant(of: find.byKey(const ValueKey('my-requests-tabs')), matching: find.text('Dokyu')));
       await tester.pumpAndSettle();
       expect(find.text('Barangay Clearance'), findsOneWidget);
       expect(find.text('Medical Assistance (AICS)'), findsNothing);
 
-      await tester.tap(find.descendant(of: find.byType(SegmentedTabs), matching: find.text('Tulong')));
+      await tester.tap(find.descendant(of: find.byKey(const ValueKey('my-requests-tabs')), matching: find.text('Tulong')));
       await tester.pumpAndSettle();
       expect(find.text('Barangay Clearance'), findsNothing);
       expect(find.text('Medical Assistance (AICS)'), findsOneWidget);

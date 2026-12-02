@@ -25,7 +25,7 @@ import '../utils/barangay_name.dart';
 import '../utils/demo_resident_photo.dart';
 import 'app_dialogs.dart';
 import '../theme/app_typography.dart';
-import 'camalig_art.dart';
+import 'subpage_chrome.dart';
 
 import '../l10n/tr.dart';
 /// The app's hamburger-menu drawer (Section 2) — hosts Profile and the
@@ -44,7 +44,7 @@ class CamaligDrawer extends StatelessWidget {
     // the status bar; each entry an icon in a soft neumorphic chip.
     return Drawer(
       // Opaque: page text showing through a menu is hard to read.
-      backgroundColor: AppColors.slate50,
+      backgroundColor: AppColors.surface,
       surfaceTintColor: AppColors.clear,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.horizontal(right: Radius.circular(28))),
       clipBehavior: Clip.antiAlias,
@@ -58,73 +58,92 @@ class CamaligDrawer extends StatelessWidget {
               child: ListView(
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
                 children: [
+                  // 2026-12-02 redesign: grouped under small headings, each
+                  // item led by a coloured tile in the welcome screen's style.
+                  _Group(tr('My account')),
                   if (session.isSignedIn) ...[
                     _DrawerTile(
-                      icon: Icons.person_outline_rounded,
+                      icon: Icons.person_rounded,
                       label: 'Profile',
+                      colors: TileColors.forest,
                       onTap: () => _push(context, const ProfileScreen()),
                     ),
                     _DrawerTile(
-                      icon: Icons.settings_outlined,
-                      label: tr('Settings'),
-                      onTap: () => _push(context, const SettingsScreen()),
-                    ),
-                    _DrawerTile(
-                      icon: Icons.assignment_outlined,
+                      icon: Icons.assignment_rounded,
                       label: tr('My Requests'),
+                      colors: TileColors.forest,
                       onTap: () => _push(context, const MyRequestsScreen()),
                     ),
                     _DrawerTile(
-                      icon: Icons.event_available_outlined,
+                      icon: Icons.event_available_rounded,
                       label: tr('Appointments'),
+                      colors: TileColors.copper,
                       onTap: () => _push(context, const AppointmentsScreen()),
                     ),
                     _DrawerTile(
-                      icon: Icons.badge_outlined,
+                      icon: Icons.badge_rounded,
                       label: 'Digital ID',
+                      colors: TileColors.gold,
                       onTap: () => _push(context, const DigitalIdScreen()),
                     ),
                     _DrawerTile(
-                      icon: Icons.folder_open_outlined,
+                      icon: Icons.folder_rounded,
                       label: tr('Documents Uploaded'),
+                      colors: TileColors.sage,
                       onTap: () => _push(context, const DocumentsUploadedScreen()),
                     ),
                   ] else ...[
                     _DrawerTile(
                       icon: Icons.login_rounded,
                       label: tr('Sign In'),
+                      colors: TileColors.forest,
                       onTap: () => _goToAuth(context, register: false),
                     ),
                     _DrawerTile(
                       icon: Icons.person_add_alt_1_rounded,
                       label: 'Create Account',
+                      colors: TileColors.gold,
                       onTap: () => _goToAuth(context, register: true),
                     ),
                   ],
+                  _Group(tr('Services')),
                   _DrawerTile(
-                    icon: Icons.apartment_outlined,
+                    icon: Icons.account_balance_rounded,
                     label: 'Government Directory',
+                    colors: TileColors.pine,
                     onTap: () => _push(context, const DirectoryScreen()),
                   ),
                   // Public, as on the website: anyone can check a document.
                   _DrawerTile(
                     icon: Icons.qr_code_scanner_rounded,
                     label: tr('Verify a Document'),
+                    colors: TileColors.forest,
                     onTap: () => _push(context, const VerifyDocumentScreen()),
                   ),
+                  _Group(tr('Help and settings')),
+                  if (session.isSignedIn)
+                    _DrawerTile(
+                      icon: Icons.settings_rounded,
+                      label: tr('Settings'),
+                      colors: TileColors.slate,
+                      onTap: () => _push(context, const SettingsScreen()),
+                    ),
                   _DrawerTile(
-                    icon: Icons.help_outline_rounded,
+                    icon: Icons.help_rounded,
                     label: 'Suporta',
+                    colors: TileColors.sage,
                     onTap: () => _push(context, const HelpSupportScreen()),
                   ),
                   _DrawerTile(
-                    icon: Icons.privacy_tip_outlined,
+                    icon: Icons.privacy_tip_rounded,
                     label: tr('Privacy Policy'),
+                    colors: TileColors.slate,
                     onTap: () => _push(context, const PrivacyPolicyScreen()),
                   ),
                   _DrawerTile(
-                    icon: Icons.gavel_outlined,
+                    icon: Icons.gavel_rounded,
                     label: 'Terms and Conditions',
+                    colors: TileColors.slate,
                     onTap: () => _push(context, const TermsScreen()),
                   ),
                   if (session.isSignedIn) ...[
@@ -219,77 +238,186 @@ class _Header extends StatelessWidget {
     final serverPhoto = context.watch<CitizenSessionService>().photo;
     final unapproved = serverPhoto != null && (serverPhoto.isPending || serverPhoto.isRejected);
     final photo = profileImageFor(account, unapproved ? null : personal, approvedUrl: serverPhoto?.approvedUrl);
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.fromLTRB(AppSpacing.xl, MediaQuery.paddingOf(context).top + AppSpacing.xl, AppSpacing.xl, AppSpacing.xl),
-      decoration: const BoxDecoration(
-        borderRadius: BorderRadius.only(bottomRight: Radius.circular(28)),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.navy950, AppColors.navy800, AppColors.brand800],
-        ),
-      ),
-      // The name and account line beside the photo (owner, 2026-12-02), not
-      // stacked under it.
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(3),
-            decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.gold400),
-            child: CircleAvatar(
-            radius: 28,
-            backgroundColor: AppColors.surface.withValues(alpha: 0.15),
-            backgroundImage: photo,
-            onBackgroundImageError: photo != null ? (error, stackTrace) {} : null,
-            child: photo != null
-                ? null
-                : (account != null
-                    ? Text(
-                        account.initials,
-                        style: const TextStyle(color: AppColors.surface, fontWeight: FontWeight.w700, fontSize: AppTextSize.card),
-                      )
-                    : const Icon(Icons.person_outline_rounded, color: AppColors.surface, size: 26)),
-            ),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  account?.fullName ?? 'Guest',
-                  style: const TextStyle(color: AppColors.surface, fontSize: AppTextSize.card, fontWeight: FontWeight.w700, height: 1.25),
+    // 2026-12-02 redesign: the Home landscape in miniature behind the photo
+    // in a faint gold ring, the name in Lora and the barangay as a pill.
+    return Stack(
+      children: [
+        const Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: _HeaderLandscapePainter()))),
+        Padding(
+          padding: EdgeInsets.fromLTRB(AppSpacing.xl, MediaQuery.paddingOf(context).top + AppSpacing.xl, AppSpacing.xl, AppSpacing.xxxl),
+          child: Row(
+            children: [
+              SizedBox.square(
+                dimension: 72,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Positioned.fill(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: AppColors.gold300.withValues(alpha: 0.25)),
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.all(2),
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [AppColors.gold200, AppColors.gold500, AppColors.gold600],
+                        ),
+                      ),
+                      child: CircleAvatar(
+                        radius: 26,
+                        backgroundColor: AppColors.navy700,
+                        backgroundImage: photo,
+                        onBackgroundImageError: photo != null ? (error, stackTrace) {} : null,
+                        child: photo != null
+                            ? null
+                            : (account != null
+                                ? Text(
+                                    account.initials,
+                                    style: const TextStyle(color: AppColors.surface, fontWeight: FontWeight.w700, fontSize: AppTextSize.card),
+                                  )
+                                : const Icon(Icons.person_outline_rounded, color: AppColors.surface, size: 26)),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  account != null ? 'Citizen Account' : 'Sign in to access more features',
-                  style: TextStyle(color: AppColors.surface.withValues(alpha: 0.7), fontSize: AppTextSize.label, height: 1.3),
-                ),
-                // The barangay on its own line, so a long name never breaks
-                // in the middle of "Brgy. Tumpa".
-                if (account != null) ...[
-                  const SizedBox(height: 2),
-                  Row(
-                    children: [
-                      const Icon(Icons.place_rounded, size: 14, color: AppColors.gold300),
-                      const SizedBox(width: 3),
-                      Flexible(
-                        child: Text(
-                          brgyLabel(account.barangay),
-                          style: TextStyle(color: AppColors.surface.withValues(alpha: 0.85), fontSize: AppTextSize.label, fontWeight: FontWeight.w600, height: 1.3),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      account?.fullName ?? 'Guest',
+                      style: const TextStyle(
+                        fontFamily: AppTypography.display,
+                        color: AppColors.surface,
+                        fontSize: AppTextSize.card,
+                        fontWeight: FontWeight.w600,
+                        height: 1.25,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      account != null ? 'Citizen Account' : 'Sign in to access more features',
+                      style: TextStyle(color: AppColors.surface.withValues(alpha: 0.75), fontSize: AppTextSize.label, height: 1.3),
+                    ),
+                    // The barangay on its own line, so a long name never breaks
+                    // in the middle of "Brgy. Tumpa".
+                    if (account != null) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(AppRadius.full),
+                          border: Border.all(color: AppColors.surface.withValues(alpha: 0.2)),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.place_rounded, size: 13, color: AppColors.gold300),
+                            const SizedBox(width: 3),
+                            Flexible(
+                              child: Text(
+                                brgyLabel(account.barangay),
+                                style: const TextStyle(color: AppColors.surface, fontSize: AppTextSize.fine, fontWeight: FontWeight.w600, height: 1.3),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
-                  ),
-                ],
-              ],
-            ),
+                  ],
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
+}
+
+/// The drawer header's ground: a deep forest sky, a golden glow, Mayon faint
+/// on the right, a tree line and rice fields under a gold hairline.
+class _HeaderLandscapePainter extends CustomPainter {
+  const _HeaderLandscapePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [AppColors.navy950, AppColors.navy900, AppColors.navy700],
+          stops: [0, 0.55, 1],
+        ).createShader(Offset.zero & size),
+    );
+    final glow = Offset(w * 0.8, h * 0.45);
+    canvas.drawCircle(
+      glow,
+      w * 0.3,
+      Paint()
+        ..shader = RadialGradient(colors: [AppColors.gold400.withValues(alpha: 0.14), AppColors.gold400.withValues(alpha: 0)])
+            .createShader(Rect.fromCircle(center: glow, radius: w * 0.3)),
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(w * 0.2, h)
+        ..cubicTo(w * 0.45, h - 30, w * 0.6, h - 70, w * 0.68, h - 92)
+        ..quadraticBezierTo(w * 0.71, h - 99, w * 0.74, h - 92)
+        ..cubicTo(w * 0.82, h - 70, w * 0.95, h - 30, w * 1.2, h)
+        ..close(),
+      Paint()..color = AppColors.brand700.withValues(alpha: 0.6),
+    );
+    final trees = Paint()..color = AppColors.navy600;
+    for (final (x, r) in const [(0.03, 14.0), (0.14, 12.0), (0.25, 15.0), (0.75, 13.0), (0.87, 14.0), (0.98, 13.0)]) {
+      canvas.drawCircle(Offset(w * x, h - 18), r, trees);
+    }
+    final edge = Path()
+      ..moveTo(0, h - 12)
+      ..cubicTo(w * 0.3, h - 20, w * 0.65, h - 4, w, h - 14);
+    canvas.drawPath(
+      Path.from(edge)
+        ..lineTo(w, h)
+        ..lineTo(0, h)
+        ..close(),
+      Paint()..color = AppColors.brand500,
+    );
+    canvas.drawPath(
+      edge,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..color = AppColors.gold400.withValues(alpha: 0.9),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_HeaderLandscapePainter old) => false;
+}
+
+/// A group's small capitals heading.
+class _Group extends StatelessWidget {
+  const _Group(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.md, AppSpacing.xl, AppSpacing.xs),
+    child: Text(text.toUpperCase(), style: AppTypography.eyebrow),
+  );
 }
 
 class _DrawerTile extends StatelessWidget {
@@ -297,23 +425,18 @@ class _DrawerTile extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
   final bool danger;
-  const _DrawerTile({required this.icon, required this.label, required this.onTap, this.danger = false});
+  final TileColors colors;
+  const _DrawerTile({required this.icon, required this.label, required this.onTap, this.danger = false, this.colors = TileColors.slate});
 
   @override
   Widget build(BuildContext context) {
-    final color = danger ? AppColors.rose600 : AppColors.navy900;
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-      leading: NeuWell(
-        radius: AppRadius.md,
-        child: SizedBox.square(
-          dimension: 40,
-          child: Icon(icon, color: danger ? AppColors.rose600 : AppColors.navy700, size: 21),
-        ),
-      ),
+      minVerticalPadding: AppSpacing.xs,
+      leading: ColorTile(icon: icon, colors: danger ? TileColors.danger : colors),
       title: Text(
         label,
-        style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w600, color: color),
+        style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w600, color: danger ? AppColors.rose700 : AppColors.navy900),
       ),
       trailing: danger ? null : const Icon(Icons.chevron_right_rounded, color: AppColors.slate400),
       onTap: onTap,

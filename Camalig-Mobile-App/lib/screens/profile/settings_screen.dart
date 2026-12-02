@@ -10,6 +10,7 @@ import '../../theme/app_colors.dart';
 import '../../utils/app_version.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/app_card.dart';
+import '../../widgets/subpage_chrome.dart';
 import '../../theme/app_typography.dart';
 
 import '../../l10n/tr.dart';
@@ -78,102 +79,104 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(tr('Settings'))),
+      appBar: CamaligAppBar(title: tr('Settings'), subtitle: tr('Notifications, language and your account')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.xxxl),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.xs, AppSpacing.lg, AppSpacing.xxxl),
         children: [
-          _SectionLabel(tr('Notifications')),
-          const Padding(
-            padding: EdgeInsets.only(left: AppSpacing.xs, right: AppSpacing.xs, bottom: AppSpacing.md),
-            child: Text(
-              'Updates always appear in the app. Choose which ones also reach you by text message or email. '
-              'Texts go only to a verified mobile number, and emails only to a verified email address.',
-              style: AppTypography.helper,
+          SectionEyebrow(tr('Notifications')),
+          AppCard(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Updates always appear in the app. Choose which ones also reach you by text message or email. '
+                  'Texts go only to a verified mobile number, and emails only to a verified email address.',
+                  style: AppTypography.helper,
+                ),
+                if (_preferences != null && !NotificationPreferencesService.smsAvailable) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  const _GoldNotice(
+                    'Text messages are coming soon. Until then, updates you chose to get by text are sent by email.',
+                  ),
+                ],
+              ],
             ),
           ),
+          const SizedBox(height: AppSpacing.md),
           AppCard(padding: EdgeInsets.zero, child: _preferencesBody()),
-          if (_preferences != null && !NotificationPreferencesService.smsAvailable)
-            const Padding(
-              padding: EdgeInsets.only(left: AppSpacing.xs, right: AppSpacing.xs, top: AppSpacing.sm),
-              child: Text(
-                'Text messages are coming soon. Until then, updates you chose to get by text are sent by email.',
-                style: AppTypography.helper,
-              ),
-            ),
-          const SizedBox(height: AppSpacing.xl),
           // The whole app, as the website's Settings > Language: its screens
           // (in the website's wording) and the LGU's messages.
-          _SectionLabel(tr('Language')),
-          Padding(
-            padding: const EdgeInsets.only(left: AppSpacing.xs, right: AppSpacing.xs, bottom: AppSpacing.md),
-            child: Text(
-              tr('Choose the language used across the app. Where the app has no Filipino yet, it shows the English.'),
-              style: AppTypography.helper,
-            ),
-          ),
+          SectionEyebrow(tr('Language')),
           AppCard(
-            child: ValueListenableBuilder<bool>(
-              valueListenable: MessageLanguage.filipino,
-              builder: (context, filipino, _) => Wrap(
-                spacing: AppSpacing.sm,
-                children: [
-                  _ChannelChip(label: 'English', selected: !filipino, onSelected: (_) => MessageLanguage.set(filipino: false)),
-                  _ChannelChip(label: 'Filipino', selected: filipino, onSelected: (_) => MessageLanguage.set(filipino: true)),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          const _SectionLabel('Account & Privacy'),
-          AppCard(
-            padding: EdgeInsets.zero,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _LinkTile(
-                  icon: Icons.lock_reset_rounded,
-                  label: tr('Change Password'),
-                  open: () => const ChangePasswordScreen(),
+                Text(
+                  tr('Choose the language used across the app. Where the app has no Filipino yet, it shows the English.'),
+                  style: AppTypography.helper,
                 ),
-                const Divider(height: 1, indent: AppSpacing.lg, endIndent: AppSpacing.lg),
-                _LinkTile(
-                  icon: Icons.manage_accounts_outlined,
-                  label: tr('My Data Requests'),
-                  open: () => const DataRequestsScreen(),
-                ),
-                const Divider(height: 1, indent: AppSpacing.lg, endIndent: AppSpacing.lg),
-                _LinkTile(
-                  icon: Icons.privacy_tip_outlined,
-                  label: tr('Privacy Policy'),
-                  open: () => const PrivacyPolicyScreen(),
-                ),
-                const Divider(height: 1, indent: AppSpacing.lg, endIndent: AppSpacing.lg),
-                _LinkTile(
-                  icon: Icons.gavel_outlined,
-                  label: 'Terms and Conditions',
-                  open: () => const TermsScreen(),
+                const SizedBox(height: AppSpacing.md),
+                ValueListenableBuilder<bool>(
+                  valueListenable: MessageLanguage.filipino,
+                  builder: (context, filipino, _) => _LanguageSwitch(
+                    filipino: filipino,
+                    onChanged: (fil) => MessageLanguage.set(filipino: fil),
+                  ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: AppSpacing.xl),
-          const _SectionLabel('About'),
+          const SectionEyebrow('Account & Privacy'),
+          MenuGroupCard(
+            children: [
+              _LinkTile(
+                icon: Icons.lock_rounded,
+                colors: TileColors.forest,
+                label: tr('Change Password'),
+                open: () => const ChangePasswordScreen(),
+              ),
+              _LinkTile(
+                icon: Icons.description_rounded,
+                colors: TileColors.copper,
+                label: tr('My Data Requests'),
+                open: () => const DataRequestsScreen(),
+              ),
+              _LinkTile(
+                icon: Icons.privacy_tip_rounded,
+                colors: TileColors.slate,
+                label: tr('Privacy Policy'),
+                open: () => const PrivacyPolicyScreen(),
+              ),
+              _LinkTile(
+                icon: Icons.gavel_rounded,
+                colors: TileColors.slate,
+                label: 'Terms and Conditions',
+                open: () => const TermsScreen(),
+              ),
+            ],
+          ),
+          const SectionEyebrow('About'),
           AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: const [
-                Text(
-                  'Camalig Mobile',
-                  style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w600),
-                ),
-                SizedBox(height: AppSpacing.xs),
-                Text(
-                  'Version $appVersion',
-                  style: TextStyle(fontSize: AppTextSize.label, color: AppColors.textMuted),
-                ),
-                SizedBox(height: AppSpacing.xs),
-                Text(
-                  'Municipality of Camalig, Albay — Region V (Bicol Region)',
-                  style: TextStyle(fontSize: AppTextSize.label, color: AppColors.textMuted),
+            child: Row(
+              children: [
+                const ColorTile(icon: Icons.landscape_rounded, colors: TileColors.forest, size: 48, radius: AppRadius.full),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Camalig Mobile',
+                        style: AppTypography.bodyText.copyWith(fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      const Text('Version $appVersion', style: AppTypography.labelText),
+                      const SizedBox(height: AppSpacing.xs),
+                      const Text('Municipality of Camalig, Albay — Region V (Bicol Region)', style: AppTypography.labelText),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -293,40 +296,105 @@ class _ChannelChip extends StatelessWidget {
 }
 
 class _LinkTile extends StatelessWidget {
-  const _LinkTile({required this.icon, required this.label, required this.open});
+  const _LinkTile({required this.icon, required this.colors, required this.label, required this.open});
 
   final IconData icon;
+  final TileColors colors;
   final String label;
   final Widget Function() open;
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      leading: Icon(icon, color: AppColors.slate600),
-      title: Text(
-        label,
-        style: const TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w500),
-      ),
-      trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.slate400),
+    return MenuGroupRow(
+      icon: icon,
+      colors: colors,
+      label: label,
       onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => open())),
     );
   }
 }
 
-class _SectionLabel extends StatelessWidget {
+/// A soft gold note inside a card (the SMS notice).
+class _GoldNotice extends StatelessWidget {
+  const _GoldNotice(this.text);
+
   final String text;
-  const _SectionLabel(this.text);
+
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.sm, left: AppSpacing.xs),
-      child: Text(
-        text.toUpperCase(),
-        style: const TextStyle(
-          fontSize: AppTextSize.fine,
-          fontWeight: FontWeight.w600,
-          color: AppColors.textMuted,
-          letterSpacing: 0.5,
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+      decoration: BoxDecoration(color: AppColors.gold50, borderRadius: BorderRadius.circular(AppRadius.md)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.info_outline_rounded, size: AppSizes.iconSm, color: AppColors.gold700),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(child: Text(text, style: AppTypography.labelText.copyWith(color: AppColors.gold700, fontWeight: FontWeight.w400))),
+        ],
+      ),
+    );
+  }
+}
+
+/// English | Filipino as a pill well, the chosen one filled navy.
+class _LanguageSwitch extends StatelessWidget {
+  const _LanguageSwitch({required this.filipino, required this.onChanged});
+
+  final bool filipino;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.xs),
+      decoration: BoxDecoration(
+        color: AppColors.slate100,
+        borderRadius: BorderRadius.circular(AppRadius.full),
+        border: Border.all(color: AppColors.slate200),
+      ),
+      child: Row(
+        children: [
+          Expanded(child: _LanguageOption(label: 'English', selected: !filipino, onTap: () => onChanged(false))),
+          const SizedBox(width: AppSpacing.xs),
+          Expanded(child: _LanguageOption(label: 'Filipino', selected: filipino, onTap: () => onChanged(true))),
+        ],
+      ),
+    );
+  }
+}
+
+class _LanguageOption extends StatelessWidget {
+  const _LanguageOption({required this.label, required this.selected, required this.onTap});
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      inMutuallyExclusiveGroup: true,
+      checked: selected,
+      button: true,
+      child: Material(
+        color: selected ? AppColors.navy900 : AppColors.clear,
+        borderRadius: BorderRadius.circular(AppRadius.full),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadius.full),
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: AppSizes.minTouchTarget),
+            child: Center(
+              child: Text(
+                label,
+                style: AppTypography.bodyText.copyWith(
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                  color: selected ? AppColors.surface : AppColors.slate600,
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );

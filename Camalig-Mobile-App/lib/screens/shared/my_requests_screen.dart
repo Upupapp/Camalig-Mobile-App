@@ -10,7 +10,7 @@ import '../../widgets/app_card.dart';
 import '../../widgets/app_dialogs.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/live_refresh.dart';
-import '../../widgets/segmented_tabs.dart';
+import '../../widgets/subpage_chrome.dart';
 import '../../widgets/status_chip.dart';
 import 'request_detail_screen.dart';
 import '../../theme/app_typography.dart';
@@ -95,12 +95,13 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
     mine.sort((a, b) => b.submittedAt.compareTo(a.submittedAt));
 
     return Scaffold(
-      appBar: AppBar(title: Text(tr('My Requests'))),
+      appBar: CamaligAppBar(title: tr('My Requests'), subtitle: tr('Your Dokyu and Tulong requests, and where each one is')),
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.xs),
-            child: SegmentedTabs(
+            padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, AppSpacing.xs),
+            child: _UnderlineTabs(
+              key: const ValueKey('my-requests-tabs'),
               labels: [tr('All'), 'Dokyu', 'Tulong'],
               selectedIndex: _tab,
               onChanged: (i) => setState(() => _tab = i),
@@ -153,18 +154,67 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
   }
 }
 
+/// All / Dokyu / Tulong as plain text tabs, the chosen one underlined in
+/// gold (2026-12-02 design).
+class _UnderlineTabs extends StatelessWidget {
+  const _UnderlineTabs({super.key, required this.labels, required this.selectedIndex, required this.onChanged});
+
+  final List<String> labels;
+  final int selectedIndex;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.slate200))),
+      child: Row(
+        children: [
+          for (var i = 0; i < labels.length; i++) ...[
+            if (i > 0) const SizedBox(width: AppSpacing.xl),
+            Semantics(
+              selected: i == selectedIndex,
+              button: true,
+              child: InkWell(
+                onTap: () => onChanged(i),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: AppSizes.minTouchTarget, minWidth: AppSizes.minTouchTarget),
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+                  decoration: BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(color: i == selectedIndex ? AppColors.gold500 : AppColors.clear, width: 3),
+                    ),
+                  ),
+                  child: Text(
+                    labels[i],
+                    style: AppTypography.bodyText.copyWith(
+                      fontWeight: i == selectedIndex ? FontWeight.w700 : FontWeight.w600,
+                      color: i == selectedIndex ? AppColors.textPrimary : AppColors.textMuted,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class _MyRequestCard extends StatelessWidget {
   final ServiceRequest request;
   const _MyRequestCard({required this.request});
 
   @override
   Widget build(BuildContext context) {
-    final categoryColor = switch (request.category) {
-      ServiceCategory.dokyu => AppColors.brand600,
-      ServiceCategory.tulong => AppColors.tulong,
-      ServiceCategory.sakunaIncident => AppColors.rose600,
-      ServiceCategory.unknown => AppColors.slate600,
+    final (tile, icon, accent) = switch (request.category) {
+      ServiceCategory.tulong => (TileColors.copper, Icons.favorite_rounded, AppColors.gold700),
+      ServiceCategory.sakunaIncident => (TileColors.danger, Icons.warning_rounded, AppColors.rose700),
+      ServiceCategory.unknown => (TileColors.slate, Icons.description_rounded, AppColors.slate700),
+      ServiceCategory.dokyu => (TileColors.forest, Icons.description_rounded, AppColors.navy700),
     };
+    const muted = TextStyle(fontSize: AppTextSize.label, color: AppColors.textMuted);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.itemGap),
@@ -174,76 +224,76 @@ class _MyRequestCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // The service name has this row to itself beside a capped status,
-            // as on the Dokyu and Tulong lists. With the category pill in it
-            // too, a long status ("Under Verification") left a long service
-            // name so little room on a phone that it broke mid-word
-            // ("Certificatio" / "n"; live-updates video, 2026-11-15).
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                RequestClayIcon(request.category),
+                ColorTile(icon: icon, colors: tile, size: 40),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
-                  child: Text(
-                    request.typeName,
-                    style: const TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // The service name has this row to itself beside a capped
+                      // status, as on the Dokyu and Tulong lists. With the
+                      // category pill in it too, a long status ("Under
+                      // Verification") left a long service name so little room
+                      // on a phone that it broke mid-word ("Certificatio" /
+                      // "n"; live-updates video, 2026-11-15).
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              request.typeName,
+                              style: const TextStyle(
+                                fontSize: AppTextSize.body,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          ConstrainedBox(
+                            constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.4),
+                            child: StatusChip.request(request.status, small: true, label: request.statusLabel),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      // Which kind of request it is, beside its reference number.
+                      Row(
+                        children: [
+                          Text(request.category.label, style: muted),
+                          const Text(' · ', style: muted),
+                          Flexible(
+                            child: Text(
+                              request.referenceNumber,
+                              style: muted.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+                            ),
+                          ),
+                        ],
+                      ),
+                      // The purpose filed, as the website's list shows it.
+                      if (request.purpose.isNotEmpty) ...[
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          request.purpose,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.helper.copyWith(color: AppColors.slate700),
+                        ),
+                      ],
+                    ],
                   ),
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.4),
-                  child: StatusChip.request(request.status, small: true, label: request.statusLabel),
                 ),
               ],
             ),
-            const SizedBox(height: AppSpacing.xs),
-            // Which kind of request it is, beside its reference number.
+            const Divider(height: AppSpacing.xl, color: AppColors.slate100),
             Row(
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
-                  decoration: BoxDecoration(
-                    color: categoryColor.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(AppRadius.full),
-                  ),
-                  child: Text(
-                    request.category.label,
-                    style: TextStyle(fontSize: AppTextSize.fine, fontWeight: FontWeight.w700, color: categoryColor),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Flexible(
-                  child: Text(
-                    request.referenceNumber,
-                    style: const TextStyle(
-                      fontSize: AppTextSize.label,
-                      color: AppColors.textMuted,
-                      fontFeatures: [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            // The purpose filed, as the website's list shows it.
-            if (request.purpose.isNotEmpty)
-              Text(
-                request.purpose,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: AppTextSize.label, color: AppColors.textMuted),
-              ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              '${tr('Submitted on')} ${shortDate(request.submittedAt)}',
-              style: const TextStyle(fontSize: AppTextSize.label, color: AppColors.textMuted),
-            ),
-            const Divider(height: AppSpacing.xl),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                Text(tr('Track'), style: TextStyle(fontSize: AppTextSize.label, fontWeight: FontWeight.w600, color: categoryColor)),
-                Icon(Icons.chevron_right_rounded, size: 15, color: categoryColor),
+                Expanded(child: Text('${tr('Submitted on')} ${shortDate(request.submittedAt)}', style: muted)),
+                Text(tr('Track'), style: TextStyle(fontSize: AppTextSize.label, fontWeight: FontWeight.w700, color: accent)),
+                Icon(Icons.chevron_right_rounded, size: AppSizes.iconSm, color: accent),
               ],
             ),
           ],
@@ -251,5 +301,4 @@ class _MyRequestCard extends StatelessWidget {
       ),
     );
   }
-
 }

@@ -15,6 +15,7 @@ import '../../widgets/app_card.dart';
 import '../../widgets/app_dialogs.dart';
 import '../../widgets/app_text_field.dart';
 import '../../widgets/live_refresh.dart';
+import '../../widgets/subpage_chrome.dart';
 
 import '../../l10n/tr.dart';
 
@@ -129,7 +130,7 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
 
   Widget _buildPage(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(tr('Appointments'))),
+      appBar: CamaligAppBar(title: tr('Appointments')),
       body: FutureBuilder<List<Appointment>>(
         future: _future,
         builder: (context, snap) {
@@ -171,7 +172,13 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
                   style: AppTypography.helper,
                 ),
                 const SizedBox(height: AppSpacing.lg),
-                AppButton(label: tr('Book an appointment'), icon: Icons.add_rounded, fullWidth: true, onPressed: _book),
+                AppButton(
+                  label: tr('Book an appointment'),
+                  icon: Icons.add_rounded,
+                  variant: AppButtonVariant.gold,
+                  fullWidth: true,
+                  onPressed: _book,
+                ),
                 const SizedBox(height: AppSpacing.sectionGap),
                 Text(tr('Upcoming'), style: AppTypography.sectionTitle),
                 const SizedBox(height: AppSpacing.headingGap),
@@ -232,11 +239,29 @@ class _AppointmentCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              _DateBlock(date: a.date),
+              const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(a.place ?? 'Office', style: AppTypography.cardHeading),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            a.place ?? 'Office',
+                            style: AppTypography.cardHeading.copyWith(color: AppColors.textPrimary),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
+                          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(AppRadius.full)),
+                          child: Text(a.status, style: AppTypography.labelText.copyWith(color: fg, fontWeight: FontWeight.w700)),
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
                       a.when ?? shortDate(a.date),
@@ -244,11 +269,6 @@ class _AppointmentCard extends StatelessWidget {
                     ),
                   ],
                 ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
-                decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(AppRadius.full)),
-                child: Text(a.status, style: AppTypography.labelText.copyWith(color: fg)),
               ),
             ],
           ),
@@ -261,7 +281,7 @@ class _AppointmentCard extends StatelessWidget {
           if (a.status == 'Cancelled' && a.cancelReason != null)
             Text('Cancelled: ${a.cancelReason}', style: AppTypography.helper.copyWith(color: AppColors.rose700)),
           if (a.upcoming || onCancel != null || busy) ...[
-            const SizedBox(height: AppSpacing.sm),
+            const Divider(height: AppSpacing.xl, color: AppColors.slate100),
             Wrap(
               spacing: AppSpacing.sm,
               children: [
@@ -299,6 +319,37 @@ class _AppointmentCard extends StatelessWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// The day on a small gold calendar leaf: the month above, the day below.
+class _DateBlock extends StatelessWidget {
+  const _DateBlock({required this.date});
+
+  final DateTime date;
+
+  static const _months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: Container(
+        width: 52,
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+        decoration: BoxDecoration(
+          color: AppColors.gold50,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(color: AppColors.gold100),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(_months[date.month - 1], style: AppTypography.fine.copyWith(fontWeight: FontWeight.w700, color: AppColors.gold700)),
+            Text('${date.day}', style: AppTypography.sectionTitle.copyWith(color: AppColors.navy900, height: 1.15)),
+          ],
+        ),
       ),
     );
   }
@@ -447,7 +498,7 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
   Widget build(BuildContext context) {
     final booked = _booked;
     return Scaffold(
-      appBar: AppBar(title: Text(booked == null ? 'Book an appointment' : 'Appointment booked')),
+      appBar: CamaligAppBar(title: booked == null ? 'Book an appointment' : 'Appointment booked'),
       body: booked != null ? _BookedView(appointment: booked) : _form(context),
     );
   }
