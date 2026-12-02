@@ -1,9 +1,16 @@
 import 'package:flutter/painting.dart';
 
 import 'app_colors.dart';
+import 'opening_colors.dart';
 
 /// The clay status pop-ups' colours (lib/widgets/status_popup/): the
-/// Milagros app's design, drawn for Camalig Mobile (owner, 2026-12-01).
+/// Milagros app's design, drawn for Camalig Mobile (owner, 2026-12-01), and
+/// set on the opening film's stage (owner, 2026-12-02: "customize it to
+/// match the color palette of Camalig and the art style of its welcome
+/// animation"): the heritage town's night, a lit capiz window behind each
+/// scene, drifting capiz embers, a gold flare under the title, and the
+/// film's narra wood and capiz shell for the clay. The artwork's extra
+/// shades are the film's own ([OpeningColors]).
 ///
 /// Three rules keep them one system with the rest of the app:
 ///
@@ -91,21 +98,59 @@ class StatusPopupColors {
   static const dark40 = Color(0x66000000);
   static const dark60 = Color(0x99000000);
 
+  // ---- The heritage night: the opening film's stage --------------------------
+
+  /// The sky over the town at dusk, laid over the blurred page (top, middle,
+  /// bottom): the film's dusk sky (skyDusk[0]) at .92, Deep Forest at .86,
+  /// navy950 at .94. Darker than [scrim] everywhere, so the type's AA only
+  /// improves.
+  static const nightTop = Color(0xEB03120D);
+  static const nightMid = Color(0xDB0C3B2E);
+  static const nightBottom = Color(0xF0072820);
+
+  /// The stars over the belfry.
+  static const star = AppColors.gold100;
+
+  /// A lit capiz pane: the film's flare core at the centre, Mayon Gold, and
+  /// the pane's amber edge; unlit, the dusk grey-green.
+  static const capizCore = OpeningColors.flareCore;
+  static const capizWarm = AppColors.gold400;
+  static const capizEdge = OpeningColors.capizEdge;
+  static const capizUnlit = OpeningColors.capizDusk;
+
+  /// The window's dark wooden lattice.
+  static const lattice = OpeningColors.casing;
+
+  /// The lamplight the window throws around itself.
+  static const haloGlow = AppColors.gold500;
+
+  /// The drifting capiz embers, as the window's panes become at the film's
+  /// end.
+  static const emberCore = OpeningColors.flareCore;
+  static const ember = AppColors.gold400;
+  static const emberEdge = AppColors.gold600;
+
+  /// The gold flare under the title, as under the film's name.
+  static const rule = AppColors.gold500;
+  static const ruleCore = OpeningColors.flareCore;
+
   // ---- Materials shared by every scene -------------------------------------
 
-  /// Sage clay: the magnifier, printer, punch and clipboard.
-  static const blueLight = AppColors.brand300;
-  static const blue = AppColors.brand400;
-  static const blueDeep = AppColors.brand500;
-  static const blueSoft = AppColors.brand100;
+  /// Narra wood, as the film's balconies and window casings: the
+  /// magnifier's rim, the printer, the punch. (The names are the design's.)
+  static const blueLight = OpeningColors.baluster;
+  static const blue = Color(0xFF8A5428); // derived: the film's wood, lighter
+  static const blueDeep = OpeningColors.wood;
+  static const blueSoft = OpeningColors.plaster;
 
-  /// brand900 at .4 and .38: the blue clay's inner shade.
-  static const blueShade = Color(0x660C2B5A);
-  static const blueShadeSoft = Color(0x610C2B5A);
+  /// The wood's grain at .4 and .38: its inner shade.
+  static const blueShade = Color(0x661E0E04);
+  static const blueShadeSoft = Color(0x611E0E04);
 
-  /// The magnifier's lens: Mint at .55, shaded with brand600.
-  static const lens = Color(0x8CEEF5EF);
-  static const lensShade = Color(0x591C5C9C);
+  /// The magnifier's lens is a capiz shell: the flare core at .55, shaded
+  /// with the pane's amber edge.
+  static const lens = Color(0x8CFFF3D6);
+  static const lensShade = Color(0x59D9902A);
 
   /// Deep Forest clay: the magnifier's handle, the stamp, the clip, the
   /// flag's pole.
@@ -113,7 +158,7 @@ class StatusPopupColors {
   static const navyClay = AppColors.navy800;
   static const navyDeep = AppColors.navy900;
   static const navySlot = AppColors.navy950;
-  static const vent = AppColors.brand600;
+  static const vent = OpeningColors.woodDeep;
 
   /// Paper and tickets: Mayon Gold's palest steps.
   static const paperTop = AppColors.gold50;
@@ -121,8 +166,8 @@ class StatusPopupColors {
   static const paperWhite = AppColors.surface;
   static const paperCream = AppColors.gold50;
 
-  /// gold600 at .28: the paper's inner shade.
-  static const paperShade = Color(0x47AB7221);
+  /// Copper (gold600) at .28: the paper's inner shade.
+  static const paperShade = Color(0x47B46617);
   static const paperInk = AppColors.navy900;
   static const paperLine = AppColors.gold200;
 
@@ -171,7 +216,7 @@ class StatusPopupColors {
   /// The printer's screen.
   static const screenTop = AppColors.gold50;
   static const screenBottom = AppColors.gold100;
-  static const screenShade = Color(0x47AB7221);
+  static const screenShade = Color(0x47B46617);
 
   /// The punched hole and its chad.
   static const hole = AppColors.navy950;
@@ -190,11 +235,11 @@ class StatusPopupColors {
 
   // ---- 2 · Approved: Approved's emerald on a navy stamp ----------------------
 
-  /// The stamp: a Sage knob, a navy neck and body, a navy950 rubber.
-  static const knobLight = AppColors.brand300;
-  static const knob = AppColors.brand500;
+  /// The stamp: a narra knob, a navy neck and body, a navy950 rubber.
+  static const knobLight = OpeningColors.baluster;
+  static const knob = OpeningColors.wood;
   static const neckDark = AppColors.navy700;
-  static const neckLight = AppColors.brand600;
+  static const neckLight = AppColors.navy600;
   static const neckEdge = AppColors.navy800;
   static const stampLight = AppColors.navy600;
   static const stamp = AppColors.navy900;
@@ -209,8 +254,8 @@ class StatusPopupColors {
   static const ringAccent = AppColors.emerald500;
   static const ringGold = AppColors.gold400;
 
-  /// The dust puffs: white into a pale slate.
-  static const puff = AppColors.slate200;
+  /// The dust puffs: pale gold, as capiz embers.
+  static const puff = AppColors.gold100;
 
   /// The stamp's shadow on the paper before it lands.
   static const stampShadow = Color(0x8C072820);
@@ -255,13 +300,13 @@ class StatusPopupColors {
   static const flagHighlight = Color(0xFFFFEDD5); // derived: orange50, deeper
   static const flagInk = Color(0xFF9A3412); // derived: orange700, deeper (type)
 
-  /// The clipboard: Sage board, cream sheet, navy rows.
-  static const boardLight = AppColors.brand300;
-  static const board = AppColors.brand600;
-  static const boardShade = Color(0x590C2B5A);
+  /// The clipboard: a narra board, cream sheet, navy rows.
+  static const boardLight = OpeningColors.baluster;
+  static const board = OpeningColors.wood;
+  static const boardShade = Color(0x591E0E04);
   static const sheetTop = AppColors.surface;
   static const sheetBottom = AppColors.gold50;
-  static const sheetShade = Color(0x33AB7221);
+  static const sheetShade = Color(0x33B46617);
   static const rowInk = AppColors.navy900;
 
   // ---- The reason card -------------------------------------------------------
@@ -270,7 +315,7 @@ class StatusPopupColors {
   /// orange700 for a flag, rose700 for a rejection.
   static const reasonTop = AppColors.surface;
   static const reasonBottom = AppColors.gold50;
-  static const reasonShade = Color(0x33AB7221);
+  static const reasonShade = Color(0x33B46617);
   static const reasonHeadingFlag = AppColors.orange700;
   static const reasonHeadingRed = AppColors.rose700;
   static const reasonInk = AppColors.navy900;

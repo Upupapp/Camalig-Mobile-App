@@ -554,7 +554,7 @@ class _UploadCard extends StatelessWidget {
       );
       return;
     }
-    if (uri == null || !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+    if (uri == null || !await launchUrl(launchableUri(uri), mode: LaunchMode.externalApplication)) {
       if (context.mounted) AppDialogs.toast(context, 'This document could not be opened.', success: false);
     }
   }
@@ -732,7 +732,7 @@ class _DocumentCardState extends State<_DocumentCard> {
         _openPdf(context, () => PdfViewerScreen.fetch(uri));
         return;
       }
-      if (uri == null || !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      if (uri == null || !await launchUrl(launchableUri(uri), mode: LaunchMode.externalApplication)) {
         if (context.mounted) AppDialogs.toast(context, 'This document could not be opened.', success: false);
       }
     } on ApiException catch (e) {

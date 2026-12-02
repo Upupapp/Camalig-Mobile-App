@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 
 /// The image behind a media URL: the network, or, for an `asset:` URL, a
@@ -50,4 +51,14 @@ Widget appImage(
     filterQuality: filterQuality,
     gaplessPlayback: gaplessPlayback,
   );
+}
+
+/// A link another app (or the browser) can open. A bundled `asset:` file
+/// (the demo's sample papers, lib/demo/demo_files.dart) has no address
+/// outside the app; on the web it is served beside the app at
+/// `assets/<its asset path>`, so the browser's own viewer opens it there.
+/// Every other link is returned as it is.
+Uri launchableUri(Uri uri) {
+  if (uri.scheme != 'asset' || !kIsWeb) return uri;
+  return Uri.base.resolve('assets/${uri.path}');
 }

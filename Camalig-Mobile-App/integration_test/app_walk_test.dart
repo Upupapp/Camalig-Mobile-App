@@ -245,7 +245,12 @@ void main() {
     addTearDown(() => FlutterError.onError = priorOnError);
 
     app.main();
+    // The opening film runs five seconds before the welcome pages take over
+    // (2026-12-02); wait it out, with room to spare on a slow machine.
     await _settle(tester, seconds: 5);
+    for (var i = 0; i < 10 && find.text('Skip').evaluate().isEmpty; i++) {
+      await _settle(tester, seconds: 1);
+    }
     visited.add('Splash → Onboarding');
 
     // ── Onboarding ───────────────────────────────────────────────────────
@@ -267,6 +272,24 @@ void main() {
         problems.add('SIGN-IN FAILED with the supplied WALK_EMAIL/WALK_PASSWORD -- '
             'still on the sign-in screen. Falling back to Guest.');
         await _tapIfPresent(tester, find.text('Continue as Guest'), 'Sign in: Continue as Guest (fallback)');
+      }
+    } else if (find.textContaining('Try the demo account').evaluate().isNotEmpty) {
+      // The demo build's own verified resident (lib/demo/): every citizen
+      // screen is reachable without a real account.
+      await _tapIfPresent(tester, find.textContaining('Try the demo account'), 'Sign in: Try the demo account');
+      await _settle(tester, seconds: 4);
+      // The greetings and the welcome poster that open over Home.
+      for (final close in ['Salamat!', 'Close']) {
+        final f = find.text(close);
+        if (f.evaluate().isNotEmpty) {
+          await tester.tap(f.first, warnIfMissed: false);
+          await _settle(tester, seconds: 1);
+        }
+      }
+      final banner = find.bySemanticsLabel('Close Home banner');
+      if (banner.evaluate().isNotEmpty) {
+        await tester.tap(banner.first, warnIfMissed: false);
+        await _settle(tester, seconds: 1);
       }
     } else {
       problems.add('No WALK_EMAIL/WALK_PASSWORD supplied -- walking as Guest. '

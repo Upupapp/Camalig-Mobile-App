@@ -43,13 +43,18 @@ class CamaligAppBar extends StatelessWidget implements PreferredSizeWidget {
       systemOverlayStyle: SystemUiOverlayStyle.light,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(bottom: Radius.circular(AppRadius.lg))),
       clipBehavior: Clip.antiAlias,
-      flexibleSpace: const DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [AppColors.navy950, AppColors.navy900, AppColors.navy700],
-            stops: [0, 0.6, 1],
+      // SizedBox.expand: AppBar lays the flexible space out loosely, and a
+      // DecoratedBox with no child shrinks to nothing - the header then
+      // painted no green at all, leaving white type on the light page.
+      flexibleSpace: const SizedBox.expand(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [AppColors.navy950, AppColors.navy900, AppColors.navy700],
+              stops: [0, 0.6, 1],
+            ),
           ),
         ),
       ),

@@ -1612,7 +1612,7 @@ class _ReleaseProofCard extends StatelessWidget {
       return;
     }
     final uri = Uri.tryParse(url);
-    if (uri == null || !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+    if (uri == null || !await launchUrl(launchableUri(uri), mode: LaunchMode.externalApplication)) {
       if (context.mounted) AppDialogs.toast(context, tr('Could not open the file. Pull down to refresh, then try again.'), success: false);
     }
   }

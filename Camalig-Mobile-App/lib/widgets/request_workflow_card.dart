@@ -13,6 +13,7 @@ import '../utils/phone_dial.dart';
 import 'app_card.dart';
 
 import '../l10n/tr.dart';
+import '../utils/app_image.dart';
 /// "Steps of your request", as the website shows it: each step of the
 /// service's process with who is responsible and the working days, done
 /// ones ticked, the current one highlighted.
@@ -161,7 +162,7 @@ class WhereToClaimCard extends StatelessWidget {
                 return _line(
                   Icons.call_outlined,
                   contact ?? _trunkline,
-                  onTap: uri == null ? null : () => launchUrl(uri),
+                  onTap: uri == null ? null : () => launchUrl(launchableUri(uri)),
                 );
               },
             ),

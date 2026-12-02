@@ -9,6 +9,7 @@ import '../../theme/app_spacing.dart';
 import '../../theme/app_typography.dart';
 import '../../theme/status_popup_colors.dart';
 import 'clay.dart';
+import 'heritage_stage.dart';
 import 'status_popup_scenes.dart';
 
 /// What the resident chose on a status pop-up.
@@ -86,6 +87,12 @@ class _StatusPopupOverlayState extends State<StatusPopupOverlay>
     vsync: this,
     duration: Duration(milliseconds: (_timing.loopPeriod ?? 3000).round()),
   );
+  /// The stage's ambient clock (stars, embers, the panes' flicker), in
+  /// seconds; it keeps going after the scene's own clock ends.
+  late final AnimationController _ambient = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 60),
+  );
   bool _started = false;
   bool _still = false;
 
@@ -107,6 +114,7 @@ class _StatusPopupOverlayState extends State<StatusPopupOverlay>
     } else if (still) {
       _clock.value = 1;
     } else {
+      _ambient.repeat();
       _clock.forward().whenComplete(() {
         if (mounted && _floats) _float.repeat();
       });
@@ -140,6 +148,7 @@ class _StatusPopupOverlayState extends State<StatusPopupOverlay>
   void dispose() {
     _clock.dispose();
     _float.dispose();
+    _ambient.dispose();
     super.dispose();
   }
 
@@ -166,9 +175,11 @@ class _StatusPopupOverlayState extends State<StatusPopupOverlay>
         child: Material(
           type: MaterialType.transparency,
           child: AnimatedBuilder(
-            animation: Listenable.merge([_clock, _float]),
+            animation: Listenable.merge([_clock, _float, _ambient]),
             builder: (context, _) {
               final ms = _clock.value * _timing.total;
+              final night = _scrimAmount(const CssAnim(300, curve: CssEase.easeOut), ms);
+              final exception = content.kind.isException;
               const fadeIn = CssAnim(300, curve: CssEase.easeOut);
               final closeAnim = CssAnim(
                 300,
@@ -201,6 +212,16 @@ class _StatusPopupOverlayState extends State<StatusPopupOverlay>
                         ),
                       ),
                     ),
+                  ),
+                  // The opening film's night over the blurred page, and its
+                  // capiz embers drifting up.
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: HeritageNight(amount: night, time: _ambientTime, exception: exception),
+                    ),
+                  ),
+                  Positioned.fill(
+                    child: CapizEmbers(amount: night, time: _ambientTime, dim: exception ? 0.5 : 1),
                   ),
                   Positioned.fill(
                     child: SafeArea(
@@ -241,6 +262,14 @@ class _StatusPopupOverlayState extends State<StatusPopupOverlay>
     );
   }
 
+  /// The ambient clock in seconds: running, frozen with the frame, or still.
+  double get _ambientTime {
+    final frozen = widget.frozenAt;
+    if (frozen != null) return frozen / 1000;
+    if (_still) return 0;
+    return _ambient.value * 60;
+  }
+
   Color get _scrim => widget.content.kind.isException
       ? StatusPopupColors.scrimException
       : StatusPopupColors.scrim;
@@ -273,7 +302,10 @@ class _StatusPopupOverlayState extends State<StatusPopupOverlay>
           excluding: content.kind != StatusPopupKind.release,
           child: _sceneSemantics(
             content,
-            FittedBox(
+            _onCapizWindow(
+              content,
+              ms,
+              FittedBox(
               fit: BoxFit.scaleDown,
               child: switch (content.kind) {
                 StatusPopupKind.verification => VerificationScene(
@@ -304,6 +336,7 @@ class _StatusPopupOverlayState extends State<StatusPopupOverlay>
                   still: _still,
                 ),
               },
+              ),
             ),
           ),
         ),
@@ -326,6 +359,9 @@ class _StatusPopupOverlayState extends State<StatusPopupOverlay>
                           .copyWith(color: StatusPopupColors.white),
                 ),
               ),
+              const SizedBox(height: AppSpacing.sm),
+              // The gold flare, as under the film's name.
+              GoldFlareRule(progress: anim(CssAnim(520, delay: _timing.textAt + 120, curve: CssEase.easeOut), ms, const [0, 1], const [0, 1], base: 1)),
               const SizedBox(height: AppSpacing.sm),
               Text(
                 content.subtitle,
@@ -365,6 +401,30 @@ class _StatusPopupOverlayState extends State<StatusPopupOverlay>
       ],
     );
   }
+
+  /// The scene in front of a lit capiz window, as the film's last shot.
+  Widget _onCapizWindow(StatusPopupContent content, double ms, Widget scene) => Stack(
+    alignment: Alignment.center,
+    clipBehavior: Clip.none,
+    children: [
+      // As big as the scene, the window spilling evenly past its edges.
+      Positioned.fill(
+        child: OverflowBox(
+          minWidth: 380,
+          maxWidth: 380,
+          minHeight: 330,
+          maxHeight: 330,
+          child: CapizWindow(
+            ms: ms,
+            time: _ambientTime,
+            still: _still,
+            dim: content.kind.isException ? 0.55 : 1,
+          ),
+        ),
+      ),
+      scene,
+    ],
+  );
 
   /// The flagged checklist is read out as a list; the other scenes are
   /// pictures of what the text says.

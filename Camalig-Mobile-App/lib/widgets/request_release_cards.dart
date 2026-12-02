@@ -21,6 +21,7 @@ import 'app_dialogs.dart';
 import 'image_viewer_scaffold.dart';
 
 import '../l10n/tr.dart';
+import '../utils/app_image.dart';
 /// Where and how to claim a request that is ready (owner, 2026-10-15): the
 /// office, its contact and hours, what to bring, and a fee still to pay.
 class PickupCard extends StatelessWidget {
@@ -42,7 +43,7 @@ class PickupCard extends StatelessWidget {
 
   Future<void> _call(BuildContext context, String number) async {
     final uri = Uri(scheme: 'tel', path: number.replaceAll(RegExp(r'[^0-9+]'), ''));
-    if (!await launchUrl(uri) && context.mounted) {
+    if (!await launchUrl(launchableUri(uri)) && context.mounted) {
       AppDialogs.toast(context, 'Could not open the phone app.', success: false);
     }
   }
@@ -219,7 +220,7 @@ class _IssuedDocumentState extends State<_IssuedDocument> {
 
   Future<void> _launch(String url) async {
     final uri = Uri.tryParse(url);
-    if (uri == null || !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+    if (uri == null || !await launchUrl(launchableUri(uri), mode: LaunchMode.externalApplication)) {
       if (mounted) AppDialogs.toast(context, 'Could not open it. Check your connection and try again.', success: false);
     }
   }
