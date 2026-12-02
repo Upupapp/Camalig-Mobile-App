@@ -68,10 +68,11 @@ enum FeatureMotion { bob, swing, wobble, pulse }
 /// The three scenes, as the owner's design sets them ("Camalig Onboarding
 /// Prototype", 2026-10-12).
 ///
-/// **Copy language.** Filipino headline, English supporting line. That is the
-/// split the app already uses — its home hero greets in Filipino ("Magandang
-/// araw") over an English interface — and it is the split the municipality's
-/// own campaign artwork uses.
+/// **Copy language.** English throughout on pages two and three (owner,
+/// 2026-12-02), headline and supporting line alike: "Request it here. / Skip
+/// the line." and "Always informed. / Always ready." replace the Filipino
+/// "Mag-request. / Hindi na pumila." and "Laging alam. / Laging handa.".
+/// Page one keeps its Filipino greeting for now.
 ///
 /// Page two used to carry a line of its own, "Dokyu and Tulong are available
 /// to verified residents."; the design has none, and Dokyu and Tulong still
@@ -92,7 +93,7 @@ final onboardingScenes = <OnboardingSceneSpec>[
   ),
   OnboardingSceneSpec(
     id: 'scene_serbisyo',
-    headline: 'Mag-request.\nHindi na pumila.',
+    headline: 'Request it here.\nSkip the line.',
     subtext:
         'Send Dokyu and Tulong requests, upload your requirements, and follow every update from your phone.',
     // AI-generated for Camalig (Figma AI, 2026-12-02; no real person), in place
@@ -109,7 +110,7 @@ final onboardingScenes = <OnboardingSceneSpec>[
   ),
   OnboardingSceneSpec(
     id: 'scene_handa',
-    headline: 'Laging alam.\nLaging handa.',
+    headline: 'Always informed.\nAlways ready.',
     subtext:
         'Official news and events, emergency hotlines, evacuation centers, and incident reporting — ready when you need them.',
     backgroundAsset: 'assets/images/welcome/page_3_bg.jpg',
